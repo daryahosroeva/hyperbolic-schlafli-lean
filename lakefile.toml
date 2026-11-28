@@ -1,0 +1,27 @@
+name = "hyperbolic-schlafli"
+version = "1.0.0"
+keywords = ["math", "hyperbolic-geometry", "schlafli", "lean4"]
+defaultTargets = ["HyperbolicSchlafli"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+linter.mathlibStandardSet = true
+
+[[require]]
+name = "singular-stokes-lean"
+git = "https://github.com/daryahosroeva/singular-stokes-lean.git"
+rev = "main"
+
+
+[[require]]
+name = "checkdecls"
+git = "https://github.com/PatrickMassot/checkdecls.git"
+
+[[require]]
+name = "«doc-gen4»"
+git = "https://github.com/leanprover/doc-gen4"
+rev = "main"
+[[lean_lib]]
+name = "HyperbolicSchlafli"
