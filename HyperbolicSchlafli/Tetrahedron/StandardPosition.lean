@@ -3,7 +3,13 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.Space
+module
+
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Model.Isometries
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.MathlibAux
 
 /-!
 # StandardPosition
@@ -13,43 +19,11 @@ Standard position of a compact non-degenerate hyperbolic tetrahedron in `ℝ³�
 `x₂ > 0`, `z₂ > 0`, `y₃ > 0`, `z₃ > 0`, and reduction of any tetrahedron to standard position.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 namespace HyperbolicSchlafli
-
-private lemma det_fin4_expand' (M : Matrix (Fin 4) (Fin 4) ℝ) :
-    M.det =
-      M 0 0 * (M 1 1 * M 2 2 * M 3 3 - M 1 1 * M 2 3 * M 3 2 -
-               M 1 2 * M 2 1 * M 3 3 + M 1 2 * M 2 3 * M 3 1 +
-               M 1 3 * M 2 1 * M 3 2 - M 1 3 * M 2 2 * M 3 1) -
-      M 0 1 * (M 1 0 * M 2 2 * M 3 3 - M 1 0 * M 2 3 * M 3 2 -
-               M 1 2 * M 2 0 * M 3 3 + M 1 2 * M 2 3 * M 3 0 +
-               M 1 3 * M 2 0 * M 3 2 - M 1 3 * M 2 2 * M 3 0) +
-      M 0 2 * (M 1 0 * M 2 1 * M 3 3 - M 1 0 * M 2 3 * M 3 1 -
-               M 1 1 * M 2 0 * M 3 3 + M 1 1 * M 2 3 * M 3 0 +
-               M 1 3 * M 2 0 * M 3 1 - M 1 3 * M 2 1 * M 3 0) -
-      M 0 3 * (M 1 0 * M 2 1 * M 3 2 - M 1 0 * M 2 2 * M 3 1 -
-               M 1 1 * M 2 0 * M 3 2 + M 1 1 * M 2 2 * M 3 0 +
-               M 1 2 * M 2 0 * M 3 1 - M 1 2 * M 2 1 * M 3 0) := by
-  have h0 : M.submatrix Fin.succ (Fin.succAbove 0) =
-      Matrix.of ![![M 1 1, M 1 2, M 1 3], ![M 2 1, M 2 2, M 2 3], ![M 3 1, M 3 2, M 3 3]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have h1 : M.submatrix Fin.succ (Fin.succAbove 1) =
-      Matrix.of ![![M 1 0, M 1 2, M 1 3], ![M 2 0, M 2 2, M 2 3], ![M 3 0, M 3 2, M 3 3]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have h2 : M.submatrix Fin.succ (Fin.succAbove 2) =
-      Matrix.of ![![M 1 0, M 1 1, M 1 3], ![M 2 0, M 2 1, M 2 3], ![M 3 0, M 3 1, M 3 3]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have h3 : M.submatrix Fin.succ (Fin.succAbove 3) =
-      Matrix.of ![![M 1 0, M 1 1, M 1 2], ![M 2 0, M 2 1, M 2 2], ![M 3 0, M 3 1, M 3 2]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
-  rw [h0, h1, h2, h3]
-  simp only [Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val]
-  norm_num
-  ring
 
 private lemma eq_zero_of_sq_add_sq_le_zero {a b : ℝ} (h : a ^ 2 + b ^ 2 ≤ 0) :
     a = 0 ∧ b = 0 :=
@@ -59,7 +33,7 @@ private lemma coplanarityDet_eq_zero_of_three_on_z_axis {T : Fin 4 → Fin 3 →
     (h0 : T 0 = ![0, 0, 1]) (h1 : T 1 = ![0, 0, q]) (hx2 : T 2 0 = 0) (hy2 : T 2 1 = 0) :
     coplanarityDet T = 0 := by
   unfold coplanarityDet
-  rw [det_fin4_expand']
+  rw [det_fin4_expand]
   simp only [coplanarityMat, Matrix.of_apply, h0, h1, hx2, hy2,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   ring
@@ -75,32 +49,7 @@ private lemma coplanarityDet_eq_zero_of_y_eq_zero {T : Fin 4 → Fin 3 → ℝ}
   · exact h2
   · exact h3
 
-private lemma perm_tetraSpace {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
-    (σ : Equiv.Perm (Fin 4)) : (T ∘ σ) ∈ tetraSpace := by
-  refine ⟨fun k => hT.1 (σ k), ?_⟩
-  let P : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun i j => if j = σ i then 1 else 0
-  let Q : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun i j => if j = σ.symm i then 1 else 0
-  have hPQ : Q * P = 1 := by
-    ext i j
-    simp only [P, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply,
-      ite_mul, one_mul, zero_mul]
-    rw [Finset.sum_ite_eq']
-    simp only [Finset.mem_univ, ↓reduceIte, Equiv.apply_symm_apply]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [h, Ne.symm h]
-  have hsub : coplanarityMat (T ∘ σ) = P * coplanarityMat T := by
-    ext i j
-    simp only [P, Matrix.mul_apply, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-    rw [Finset.sum_ite_eq']
-    simp [coplanarityMat]
-  intro hzero
-  have hdet0 : (Q * coplanarityMat (T ∘ σ)).det = 0 := by
-    rw [Matrix.det_mul, show (coplanarityMat (T ∘ σ)).det = 0 from hzero, mul_zero]
-  rw [hsub, ← Matrix.mul_assoc, hPQ, Matrix.one_mul] at hdet0
-  exact hT.2 hdet0
-
-private def rotXY (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1) : IsomPos :=
+def rotXY (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1) : IsomPos :=
   IsomPos.rotOrigin
     (Matrix.of ![![c, -s, 0], ![s, c, 0], ![0, 0, 1]])
     (by
@@ -113,7 +62,7 @@ private def rotXY (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1) : IsomPos :=
         Matrix.cons_val]
       nlinarith)
 
-private lemma rotXY_actFun (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1)
+lemma rotXY_actFun (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1)
     {p : Fin 3 → ℝ} (hp : p ∈ upperHalfSpace) :
     (rotXY c s hcs).actFun p = ![c * p 0 - s * p 1, s * p 0 + c * p 1, p 2] := by
   have hz : p 2 ≠ 0 := ne_of_gt hp
@@ -230,7 +179,9 @@ private lemma exists_rotOrigin_to_down_z {p : Fin 3 → ℝ} (hp : p ∈ upperHa
     ext i
     fin_cases i <;> simp [ofHyperboloidFun, q, sub_neg_eq_add]
 
-/-- Шесть параметров тетраэдра в стандартной позиции (Определение 2.1.1). -/
+/-- Definition 2.1.1, Eq. (2.1): six parameters of a tetrahedron in standard position.
+
+Определение 2.1.1, формула (2.1): шесть параметров тетраэдра в стандартной позиции. -/
 structure StdParams where
   q : ℝ
   x₂ : ℝ
@@ -247,8 +198,10 @@ structure StdParams where
 
 namespace StdParams
 
-/-- Четверка вершин тетраэдра в стандартной позиции:
-`A₀(0,0,1)`, `A₁(0,0,q)`, `A₂(x₂,0,z₂)`, `A₃(x₃,y₃,z₃)`. -/
+/-- Eq. (2.1): vertices `A₀(0,0,1)`, `A₁(0,0,q)`, `A₂(x₂,0,z₂)`, `A₃(x₃,y₃,z₃)` in standard
+position.
+
+Формула (2.1): четверка вершин тетраэдра в стандартной позиции. -/
 def toTetra (P : StdParams) : Fin 4 → Fin 3 → ℝ :=
   ![![0, 0, 1], ![0, 0, P.q], ![P.x₂, 0, P.z₂], ![P.x₃, P.y₃, P.z₃]]
 
@@ -256,7 +209,9 @@ def toTetra (P : StdParams) : Fin 4 → Fin 3 → ℝ :=
 def withQ (P : StdParams) (q' : ℝ) (hq'0 : 0 < q') (hq'1 : q' < 1) : StdParams :=
   { P with q := q', hq0 := hq'0, hq1 := hq'1 }
 
-/-- Всякий тетраэдр в стандартной позиции является невырожденным (принадлежит 𝒰). -/
+/-- Definition 2.1.1: every tetrahedron in standard position is non-degenerate (`∈ 𝒰`).
+
+Определение 2.1.1: всякий тетраэдр в стандартной позиции невырожден (`∈ 𝒰`). -/
 theorem toTetra_mem_tetraSpace (P : StdParams) : P.toTetra ∈ tetraSpace := by
   refine ⟨fun k => ?_, ?_⟩
   · fin_cases k
@@ -266,7 +221,7 @@ theorem toTetra_mem_tetraSpace (P : StdParams) : P.toTetra ∈ tetraSpace := by
     · exact P.hz₃
   · have hdet : coplanarityDet P.toTetra = P.x₂ * P.y₃ * (1 - P.q ^ 2) := by
       unfold coplanarityDet
-      rw [det_fin4_expand']
+      rw [det_fin4_expand]
       simp only [coplanarityMat, toTetra, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val]
       ring
@@ -441,14 +396,15 @@ private lemma exists_perm_01 {j k : Fin 4} (hjk : j ≠ k) :
     simp [s2, s1, Equiv.swap_apply_of_ne_of_ne h01 hk'0.symm]
   · simp [s2, k']
 
-/-- Предложение 2.1.1: приведение произвольного тетраэдра T ∈ 𝒰 с выделенной парой вершин (A_j, A_k)
-к стандартной позиции с помощью сохраняющей ориентацию изометрии φ ∈ Isom⁺(ℍ³). -/
+/-- Proposition 2.1.1: reduction of any `T ∈ 𝒰` and vertex pair `(A_j, A_k)` to standard position.
+
+Предложение 2.1.1: приведение произвольного тетраэдра `T ∈ 𝒰` к стандартной позиции. -/
 theorem exists_isom_to_standardPosition {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
     {j k : Fin 4} (hjk : j ≠ k) :
     ∃ (g : IsomPos) (σ : Equiv.Perm (Fin 4)) (P : StdParams),
       σ 0 = j ∧ σ 1 = k ∧ (∀ i : Fin 4, g.actFun (T (σ i)) = P.toTetra i) := by
   rcases exists_perm_01 hjk with ⟨σ₀, hσ₀0, hσ₀1⟩
-  have hT₀ : (T ∘ σ₀) ∈ tetraSpace := perm_tetraSpace hT σ₀
+  have hT₀ : (T ∘ σ₀) ∈ tetraSpace := tetraSpace_comp_perm hT σ₀
   rcases step1_move_v0_to_base hT₀ with ⟨g₁, hT₁0⟩
   have hT₁ : g₁.actTetra (T ∘ σ₀) ∈ tetraSpace := g₁.actTetra_mem hT₀
   rcases step2_move_v1_to_z hT₁ hT₁0 with ⟨g₂, q, hq0, hq1, hT₂0, hT₂1⟩

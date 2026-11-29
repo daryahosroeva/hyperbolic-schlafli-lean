@@ -3,7 +3,11 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Model.KleinModel
+module
+
+public import HyperbolicSchlafli.Model.KleinModel
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Model.UpperHalfSpace
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
@@ -13,13 +17,17 @@ Oriented hyperbolic planes in `ℍ³` represented by unit spacelike normals in `
 vertical half-planes and hemispheres in `ℝ³₊`, affine planes in `𝕂³`, and dihedral angles.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set
 
 namespace HyperbolicSchlafli
 
-/-- Ориентированная гиперболическая плоскость, заданная внешней единичной нормалью в 𝔼^{3,1}. -/
+/-- Section 1.1: oriented hyperbolic plane given by a unit spacelike outward normal in `𝔼^{3,1}`.
+
+Раздел 1.1: ориентированная гиперболическая плоскость, заданная внешней нормалью в `𝔼^{3,1}`. -/
 structure HyperbolicPlane where
   normal : Fin 4 → ℝ
   norm_eq : minkowskiInner normal normal = 1
@@ -63,7 +71,9 @@ def hemisphere (a b R : ℝ) (hR : 0 < R) : HyperbolicPlane where
 
 end HyperbolicPlane
 
-/-- Принадлежность вертикальной полуплоскости в координатах Пуанкаре. -/
+/-- Section 1.1: characterization of a vertical half-plane in Poincaré coordinates.
+
+Раздел 1.1: принадлежность вертикальной полуплоскости в координатах Пуанкаре. -/
 theorem mem_vertical_iff (a b c : ℝ) (hab : a ^ 2 + b ^ 2 = 1) (p : H3) :
     p ∈ (HyperbolicPlane.vertical a b c hab).planeSet ↔ a * p.x + b * p.y + c = 0 := by
   have hz : p.1 2 ≠ 0 := ne_of_gt p.2
@@ -78,7 +88,9 @@ theorem mem_vertical_iff (a b c : ℝ) (hab : a ^ 2 + b ^ 2 = 1) (p : H3) :
   rw [hval, div_eq_zero_iff]
   simp [hz]
 
-/-- Принадлежность полусфере в координатах Пуанкаре. -/
+/-- Section 1.1: characterization of a Euclidean hemisphere in Poincaré coordinates.
+
+Раздел 1.1: принадлежность полусфере в координатах Пуанкаре. -/
 theorem mem_hemisphere_iff (a b R : ℝ) (hR : 0 < R) (p : H3) :
     p ∈ (HyperbolicPlane.hemisphere a b R hR).planeSet ↔
       (p.x - a) ^ 2 + (p.y - b) ^ 2 + p.z ^ 2 = R ^ 2 := by
@@ -96,11 +108,15 @@ theorem mem_hemisphere_iff (a b R : ℝ) (hR : 0 < R) (p : H3) :
   have hden : 2 * R * p.1 2 ≠ 0 := mul_ne_zero (mul_ne_zero two_ne_zero hR0) hz
   simp [hden, sub_eq_zero]
 
-/-- Внутренний двугранный угол между ориентированными гиперплоскостями: cos θ = -⟨e₁, e₂⟩. -/
+/-- Definition 1.3.1, Eqs. (1.3)–(1.4): interior dihedral angle `θ = arccos(-⟨e₁, e₂⟩)`.
+
+Определение 1.3.1, формулы (1.3)–(1.4): внутренний двугранный угол `θ = arccos(-⟨e₁, e₂⟩)`. -/
 def dihedralAngle (H₁ H₂ : HyperbolicPlane) : ℝ :=
   Real.arccos (-minkowskiInner H₁.normal H₂.normal)
 
-/-- Косинус двугранного угла между полусферой и вертикальной плоскостью. -/
+/-- Eq. (1.4): cosine of the dihedral angle between a hemisphere and a vertical plane.
+
+Формула (1.4): косинус двугранного угла между полусферой и вертикальной плоскостью. -/
 theorem cos_dihedralAngle_hemisphere_vertical (a b R : ℝ) (hR : 0 < R)
     (u v c : ℝ) (huv : u ^ 2 + v ^ 2 = 1) :
     -minkowskiInner (HyperbolicPlane.hemisphere a b R hR).normal
@@ -112,7 +128,10 @@ theorem cos_dihedralAngle_hemisphere_vertical (a b R : ℝ) (hR : 0 < R)
   field_simp [hR0]
   ring
 
-/-- Косинус двугранного угла между двумя полусферами (противоположно ориентированными). -/
+/-- Eq. (1.4): cosine of the dihedral angle between two oppositely oriented hemispheres.
+
+Формула (1.4): косинус двугранного угла между двумя противоположно ориентированными
+полусферами. -/
 theorem cos_dihedralAngle_hemispheres (a₀ b₀ R₀ a₁ b₁ R₁ : ℝ)
     (hR₀ : 0 < R₀) (hR₁ : 0 < R₁) :
     -minkowskiInner (HyperbolicPlane.hemisphere a₀ b₀ R₀ hR₀).normal
@@ -125,7 +144,9 @@ theorem cos_dihedralAngle_hemispheres (a₀ b₀ R₀ a₁ b₁ R₁ : ℝ)
   field_simp [h0, h1]
   ring
 
-/-- В модели Клейна гиперболическая плоскость высекается евклидовой аффинной плоскостью. -/
+/-- Remark 1.2.1: in the Klein ball `𝕂³`, a hyperbolic plane is an affine Euclidean plane.
+
+Замечание 1.2.1: в модели Клейна гиперболическая плоскость высекается аффинной плоскостью. -/
 theorem mem_planeSet_iff_klein (H : HyperbolicPlane) (p : H3) :
     p ∈ H.planeSet ↔
       -H.normal 0 + H.normal 1 * (toKlein p).1 0 + H.normal 2 * (toKlein p).1 1 +

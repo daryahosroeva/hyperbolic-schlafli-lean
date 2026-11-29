@@ -3,7 +3,22 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.EdgeVertical
+module
+
+public import HyperbolicSchlafli.Tetrahedron.EdgeVertical
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Tetrahedron.VolumeDerivSplit
+public import HyperbolicSchlafli.Tetrahedron.HemisphereParams
+public import HyperbolicSchlafli.Tetrahedron.StandardPosition
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.MathlibAux
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.Model.Hyperplanes
+import Mathlib.Analysis.Calculus.FDeriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 /-!
 # EdgeIntersection
@@ -12,6 +27,8 @@ Computation of the dihedral angle `θ₂₃`, its derivative `∂θ₂₃/∂q`,
 `l₂₃`, and the contour integral contribution of the edge `A₂A₃ = S₀ ∩ S₁` (Lemma 2.4.1).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set MeasureTheory intervalIntegral
@@ -19,13 +36,13 @@ open scoped Topology
 
 namespace HyperbolicSchlafli
 
-private lemma hasDerivAt_congr_deriv' {f : ℝ → ℝ} {f' g' x : ℝ}
-    (h : HasDerivAt f f' x) (hd : f' = g') : HasDerivAt f g' x :=
-  hd ▸ h
-
 namespace StdParams
 
-/-- Положительная величина W = 4 R₀² R₁² - (R₀² + R₁² - d²)² для ребра A₂A₃ = S₀ ∩ S₁. -/
+/-- Eq. (2.30): positive discriminant `W = 4 R₀² R₁² - (R₀² + R₁² - d²)²` for edge
+`A₂A₃ = S₀ ∩ S₁`.
+
+Формула (2.30): положительная величина `W = 4 R₀² R₁² - (R₀² + R₁² - d²)²` для
+`A₂A₃ = S₀ ∩ S₁`. -/
 def WParam (P : StdParams) : ℝ :=
   4 * P.R0Sq * P.R1Sq - (P.R0Sq + P.R1Sq - P.dSq) ^ 2
 
@@ -33,13 +50,6 @@ private lemma dSq_pos (P : StdParams) : 0 < P.dSq := by
   unfold dSq
   have ha := P.deltaA_pos
   positivity
-
-private lemma seg2_line_eq (P : StdParams) (y : ℝ) :
-    2 * P.deltaA * (P.seg2X y - P.a1) + 2 * P.deltaB * (y - P.b1) =
-      P.R0Sq - P.R1Sq - P.dSq := by
-  unfold seg2X R0Sq R1Sq dSq deltaA deltaB a0 b0 a1 b1
-  field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
-  ring
 
 private lemma D1_seg2_quad (P : StdParams) (y : ℝ) :
     let yc := P.b1 + P.deltaB * (P.R0Sq - P.R1Sq - P.dSq) / (2 * P.dSq)
@@ -68,13 +78,7 @@ private lemma D1_seg2_quad (P : StdParams) (y : ℝ) :
 theorem WParam_pos (P : StdParams) : 0 < P.WParam := by
   have h0 := P.D1_seg2_quad 0
   have hseg0 : P.seg2X 0 = P.x₂ := by unfold seg2X; ring
-  have hD0 : P.D1 ![P.seg2X 0, 0] = P.z₂ ^ 2 := by
-    rw [hseg0]
-    unfold D1 R1Sq a1
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    field_simp [ne_of_gt P.hx₂]
-    ring
-  rw [hD0] at h0
+  have hD0 : P.D1 ![P.seg2X 0, 0] = P.z₂ ^ 2 := by rw [hseg0]; exact P.D1_v2
   have hd : 0 < P.dSq := P.dSq_pos
   have ha : 0 < P.deltaA ^ 2 := sq_pos_of_pos P.deltaA_pos
   have hnn : 0 ≤ P.dSq / P.deltaA ^ 2 *
@@ -83,24 +87,22 @@ theorem WParam_pos (P : StdParams) : 0 < P.WParam := by
   have h4d : 0 < 4 * P.dSq := by positivity
   nlinarith [div_mul_cancel₀ P.WParam (ne_of_gt h4d)]
 
-/-- Внутренний двугранный угол при ребре A₂A₃: cos θ₂₃ = (R₀² + R₁² - d²) / (2 R₀ R₁). -/
+/-- Eq. (2.29): dihedral angle along edge `A₂A₃`, `cos θ₂₃ = (R₀² + R₁² - d²) / (2 R₀ R₁)`.
+
+Формула (2.29): двугранный угол при ребре `A₂A₃`: `cos θ₂₃ = (R₀² + R₁² - d²) / (2 R₀ R₁)`. -/
 theorem edgeDihedralAngle_23_eq (P : StdParams) :
     edgeDihedralAngle 2 3 P.toTetra =
       Real.arccos ((P.R0Sq + P.R1Sq - P.dSq) / (2 * P.R0 * P.R1)) := by
   unfold edgeDihedralAngle
   change Real.arccos (-minkowskiInner (oppFaceNormal P.toTetra 0) (oppFaceNormal P.toTetra 1)) = _
-  rw [P.oppFaceNormal_std_0, P.oppFaceNormal_std_1]
-  have hcomm :
-      minkowskiInner (HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).neg.normal
-        (HyperbolicPlane.hemisphere P.a0 P.b0 P.R0 P.R0_pos).normal =
-      minkowskiInner (HyperbolicPlane.hemisphere P.a0 P.b0 P.R0 P.R0_pos).normal
-        (HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).neg.normal := by
-    unfold minkowskiInner; ring
-  rw [hcomm, cos_dihedralAngle_hemispheres P.a0 P.b0 P.R0 P.a1 P.b1 P.R1 P.R0_pos P.R1_pos,
+  rw [P.oppFaceNormal_std_0, P.oppFaceNormal_std_1, minkowskiInner_comm,
+    cos_dihedralAngle_hemispheres P.a0 P.b0 P.R0 P.a1 P.b1 P.R1 P.R0_pos P.R1_pos,
     P.R0_sq, P.R1_sq]
   rfl
 
-/-- Производная двугранного угла θ₂₃ по параметру q. -/
+/-- Eq. (2.31): derivative `∂θ₂₃/∂q` of the dihedral angle along edge `A₂A₃`.
+
+Формула (2.31): производная двугранного угла `θ₂₃` по параметру `q`. -/
 theorem hasDerivAt_theta23_q (P : StdParams) :
     HasDerivAt (fun q' => edgeDihedralAngle 2 3 (P.toTetraAtQ q'))
       ((8 * P.R1Sq * P.q * (P.alphaConst * P.deltaA + P.betaConst * P.deltaB) +
@@ -124,12 +126,12 @@ theorem hasDerivAt_theta23_q (P : StdParams) :
   have hcfq : cf P.q = (P.R0Sq + P.R1Sq - P.dSq) / (2 * P.R0 * P.R1) := by
     simp only [cf, hnumq, hdenq]
   have ha_sub : HasDerivAt (fun q' => a1f q' - P.a0) (2 * P.alphaConst * P.q) P.q :=
-    hasDerivAt_congr_deriv' (P.hasDerivAt_a1_poly.sub (hasDerivAt_const P.q P.a0)) (by ring)
+    hasDerivAt_congr_deriv (P.hasDerivAt_a1_poly.sub (hasDerivAt_const P.q P.a0)) (by ring)
   have hb_sub : HasDerivAt (fun q' => b1f q' - P.b0) (2 * P.betaConst * P.q) P.q :=
-    hasDerivAt_congr_deriv' (P.hasDerivAt_b1_poly.sub (hasDerivAt_const P.q P.b0)) (by ring)
+    hasDerivAt_congr_deriv (P.hasDerivAt_b1_poly.sub (hasDerivAt_const P.q P.b0)) (by ring)
   have hdsq_deriv : HasDerivAt dsqf
       (4 * P.q * (P.alphaConst * P.deltaA + P.betaConst * P.deltaB)) P.q := by
-    refine hasDerivAt_congr_deriv' ((ha_sub.pow 2).add (hb_sub.pow 2)) ?_
+    refine hasDerivAt_congr_deriv ((ha_sub.pow 2).add (hb_sub.pow 2)) ?_
     change ↑2 * (a1f P.q - P.a0) ^ (2 - 1) * (2 * P.alphaConst * P.q) +
         ↑2 * (b1f P.q - P.b0) ^ (2 - 1) * (2 * P.betaConst * P.q) = _
     rw [ha1q, hb1q]
@@ -140,10 +142,10 @@ theorem hasDerivAt_theta23_q (P : StdParams) :
   have hR1_deriv : HasDerivAt R1f (P.R1SqDeriv / (2 * P.R1)) P.q := P.hasDerivAt_R1_poly
   have hnum_deriv : HasDerivAt numf
       (P.R1SqDeriv - 4 * P.q * (P.alphaConst * P.deltaA + P.betaConst * P.deltaB)) P.q :=
-    hasDerivAt_congr_deriv' (((hasDerivAt_const P.q P.R0Sq).add hR1sq_deriv).sub hdsq_deriv)
+    hasDerivAt_congr_deriv (((hasDerivAt_const P.q P.R0Sq).add hR1sq_deriv).sub hdsq_deriv)
       (by ring)
   have hden_deriv : HasDerivAt denf (P.R0 * P.R1SqDeriv / P.R1) P.q := by
-    refine hasDerivAt_congr_deriv' (hR1_deriv.const_mul (2 * P.R0)) ?_
+    refine hasDerivAt_congr_deriv (hR1_deriv.const_mul (2 * P.R0)) ?_
     field_simp [ne_of_gt P.R1_pos]
   have hden_ne : denf P.q ≠ 0 := by
     rw [hdenq]; exact ne_of_gt (mul_pos (mul_pos two_pos P.R0_pos) P.R1_pos)
@@ -152,7 +154,7 @@ theorem hasDerivAt_theta23_q (P : StdParams) :
         (2 * P.R0 * P.R1) -
         (P.R0Sq + P.R1Sq - P.dSq) * (P.R0 * P.R1SqDeriv / P.R1)) /
         (2 * P.R0 * P.R1) ^ 2) P.q := by
-    refine hasDerivAt_congr_deriv' (hnum_deriv.div hden_deriv hden_ne) ?_
+    refine hasDerivAt_congr_deriv (hnum_deriv.div hden_deriv hden_ne) ?_
     rw [hnumq, hdenq]
   have hW_pos : 0 < P.WParam := P.WParam_pos
   have hR0sq_pos : 0 < P.R0Sq := by unfold R0Sq; positivity
@@ -186,7 +188,7 @@ theorem hasDerivAt_theta23_q (P : StdParams) :
       ((8 * P.R1Sq * P.q * (P.alphaConst * P.deltaA + P.betaConst * P.deltaB) +
         P.R1SqDeriv * (P.R0Sq - P.R1Sq - P.dSq)) /
         (2 * P.R1Sq * Real.sqrt P.WParam)) P.q := by
-    refine hasDerivAt_congr_deriv' harc ?_
+    refine hasDerivAt_congr_deriv harc ?_
     rw [hsqrt]
     have hR0 : P.R0 ≠ 0 := ne_of_gt P.R0_pos
     have hR1 : P.R1 ≠ 0 := ne_of_gt P.R1_pos
@@ -208,7 +210,9 @@ theorem hasDerivAt_theta23_q (P : StdParams) :
   have hdsq' : P'.dSq = dsqf q' := by simp only [dSq, deltaA, deltaB, dsqf, ha', hb']; rfl
   simp only [cf, numf, denf, hR1sq', hR1', hdsq']; rfl
 
-/-- Гиперболическая длина ребра A₂A₃ через одномерный интеграл J. -/
+/-- Eq. (2.32): hyperbolic length `l₂₃` of edge `A₂A₃` via the 1D integral `J`.
+
+Формула (2.32): гиперболическая длина ребра `A₂A₃` через одномерный интеграл `J`. -/
 theorem edgeLength_23_eq (P : StdParams) {K : ℝ} (hK : K < 0) :
     edgeLength K 2 3 P.toTetra =
       Real.sqrt P.WParam / (2 * P.deltaA * Real.sqrt (-K)) * P.JIntegral := by
@@ -233,19 +237,11 @@ theorem edgeLength_23_eq (P : StdParams) {K : ℝ} (hK : K < 0) :
     field_simp [ne_of_gt hd_pos, ne_of_gt ha_pos]
   have hD_0 : P.D1 ![P.seg2X 0, 0] = P.z₂ ^ 2 := by
     have hseg0 : P.seg2X 0 = P.x₂ := by unfold seg2X; ring
-    rw [hseg0]
-    unfold D1 R1Sq a1
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    field_simp [ne_of_gt P.hx₂]
-    ring
+    rw [hseg0]; exact P.D1_v2
   have hD_y3 : P.D1 ![P.seg2X P.y₃, P.y₃] = P.z₃ ^ 2 := by
     have hseg3 : P.seg2X P.y₃ = P.x₃ := by
       unfold seg2X; field_simp [ne_of_gt P.hy₃]; ring
-    rw [hseg3]
-    unfold D1 R1Sq a1 b1
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
-    ring
+    rw [hseg3]; exact P.D1_v3
   have hlo : yc - ρ₂ < 0 := by
     have h0 := hD_factor 0
     rw [hD_0] at h0
@@ -331,7 +327,10 @@ theorem edgeLength_23_eq (P : StdParams) {K : ℝ} (hK : K < 0) :
   simp only [ρ₂]
   field_simp [ne_of_gt hd_pos, ne_of_gt ha_pos, ne_of_gt (Real.sqrt_pos.mpr (neg_pos.mpr hK))]
 
-/-- Лемма 2.4.1: вклад отрезка A'₂ A'₃ (ребра A₂A₃) в K · ∂V/∂q. -/
+/-- Lemma 2.4.1, Eq. (2.25): contour contribution of segment `A'₂ A'₃` (edge `A₂A₃`) to
+`K · ∂V/∂q`.
+
+Лемма 2.4.1, формула (2.25): вклад отрезка `A'₂ A'₃` (ребра `A₂A₃`) в `K · ∂V/∂q`. -/
 theorem edge_A2A3_contrib (P : StdParams) {K : ℝ} (hK : K < 0) :
     K * (P.I1Edge2 K + P.I2Edge2 K) =
       (1 / 2) * edgeLength K 2 3 P.toTetra *

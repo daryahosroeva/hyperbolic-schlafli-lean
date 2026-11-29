@@ -3,7 +3,15 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.HemisphereParams
+module
+
+public import HyperbolicSchlafli.Tetrahedron.HemisphereParams
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Tetrahedron.StandardPosition
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.Model.Isometries
+public import HyperbolicSchlafli.MathlibAux
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # CubeParam
@@ -14,43 +22,14 @@ parametrizing a hyperbolic tetrahedron in standard position, integral volume rep
 (Proposition 2.2.2).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set MeasureTheory SingularStokes
 open scoped Topology
 
 namespace HyperbolicSchlafli
-
-private lemma hasFDerivAt_eq_of' {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : E → F} {f' g' : E →L[ℝ] F} {x : E}
-    (h : HasFDerivAt f f' x) (hfun : f = g) (hder : f' = g') : HasFDerivAt g g' x := by
-  subst hfun; subst hder; exact h
-
-private lemma volume_linear_level_eq_zero {n : ℕ} (L : (Fin n → ℝ) →ₗ[ℝ] ℝ)
-    (hL : L ≠ 0) (c : ℝ) :
-    volume {x : Fin n → ℝ | L x = c} = 0 := by
-  have hker : LinearMap.ker L ≠ ⊤ := by
-    intro htop
-    apply hL
-    apply LinearMap.ext
-    intro x
-    have hx : x ∈ LinearMap.ker L := by rw [htop]; trivial
-    exact hx
-  by_cases hne : ∃ x₀ : Fin n → ℝ, L x₀ = c
-  · rcases hne with ⟨x₀, hx₀⟩
-    have heq : {x : Fin n → ℝ | L x = c} =
-        (fun x => x + (-x₀)) ⁻¹' (LinearMap.ker L : Set (Fin n → ℝ)) := by
-      ext x
-      change L x = c ↔ L (x + -x₀) = 0
-      rw [map_add, map_neg, hx₀]
-      constructor <;> intro h <;> linarith
-    rw [heq, measure_preimage_add_right]
-    exact Measure.addHaar_submodule volume (LinearMap.ker L) hker
-  · have hempty : {x : Fin n → ℝ | L x = c} = ∅ := by
-      ext x
-      change L x = c ↔ False
-      exact ⟨fun hx => hne ⟨x, hx⟩, False.elim⟩
-    rw [hempty, measure_empty]
 
 private lemma volume_graph_fin3_eq_zero {f : (Fin 2 → ℝ) → ℝ} (hf : Continuous f) :
     volume {p : Fin 3 → ℝ | p 2 = f ![p 0, p 1]} = 0 := by
@@ -183,7 +162,9 @@ def sigmaFun (P : StdParams) (t : Fin 3 → ℝ) : Fin 3 → ℝ :=
   let u := P.tauFun ![t 0, t 1]
   ![u 0, u 1, (1 - t 2) * P.z1 u + t 2 * P.z0 u]
 
-/-- Гладкий сингулярный 2-куб τ в области posHeightDomain. -/
+/-- Eq. (2.6): smooth singular 2-cube `τ` parametrizing the projection triangle `Ω = O A'₂ A'₃`.
+
+Формула (2.6): гладкий сингулярный 2-куб `τ`, параметризующий треугольник проекции `Ω`. -/
 def tauCube (P : StdParams) : SmoothSingularCube 2 2 P.posHeightDomain where
   toFun := P.tauFun
   exists_open_nbhd := by
@@ -193,7 +174,9 @@ def tauCube (P : StdParams) : SmoothSingularCube 2 2 P.posHeightDomain where
       P.tauFun_contDiff.contDiffOn,
       mapsTo_preimage _ _⟩
 
-/-- Гладкий сингулярный 3-куб σ в открытом верхнем полупространстве ℝ³₊. -/
+/-- Eq. (2.7): smooth singular 3-cube `σ` parametrizing a standard-position tetrahedron in `ℝ³₊`.
+
+Формула (2.7): гладкий сингулярный 3-куб `σ` для тетраэдра в стандартной позиции в `ℝ³₊`. -/
 def sigmaCube (P : StdParams) : SmoothSingularCube 3 3 upperHalfSpace where
   toFun := P.sigmaFun
   exists_open_nbhd := by
@@ -266,15 +249,15 @@ private lemma hasFDerivAt_tauFun (P : StdParams) (t : Fin 2 → ℝ) :
   fin_cases i
   · have hlin : HasFDerivAt (fun s : Fin 2 → ℝ => (1 - s 1) * P.x₂ + s 1 * P.x₃)
         ((P.x₃ - P.x₂) • p1) t :=
-      hasFDerivAt_eq_of'
+      hasFDerivAt_eq_of
         ((((hasFDerivAt_const (1 : ℝ) t).sub (p1.hasFDerivAt (x := t))).mul_const P.x₂).add
           ((p1.hasFDerivAt (x := t)).mul_const P.x₃))
         rfl
         (by ext v; simp [p1]; ring)
-    refine hasFDerivAt_eq_of' ((p0.hasFDerivAt (x := t)).mul hlin) ?_ ?_
+    refine hasFDerivAt_eq_of ((p0.hasFDerivAt (x := t)).mul hlin) ?_ ?_
     · funext s; simp [tauFun, p0]
     · ext v; simp [Lc, p0, p1]; ring
-  · refine hasFDerivAt_eq_of'
+  · refine hasFDerivAt_eq_of
       (((p0.hasFDerivAt (x := t)).mul (p1.hasFDerivAt (x := t))).mul_const P.y₃) ?_ ?_
     · funext s; simp [tauFun, p0, p1]
     · ext v; simp [Lc, p0, p1]; ring
@@ -311,7 +294,7 @@ theorem det_fderiv_sigmaFun (P : StdParams) {t : Fin 3 → ℝ} (ht : t ∈ open
       rw [hproj2]
       have h0 := P.hasFDerivAt_tauFun ![t 0, t 1]
       rwa [← h0.fderiv] at h0
-    refine hasFDerivAt_eq_of' (htau_fd.comp t proj2CLM.hasFDerivAt) ?_ rfl
+    refine hasFDerivAt_eq_of (htau_fd.comp t proj2CLM.hasFDerivAt) ?_ rfl
     funext x; simp [hproj2]
   have hcol_xy (k : Fin 2) (v : Fin 3 → ℝ) :
       fderiv ℝ P.sigmaFun t v k.castSucc =
@@ -322,7 +305,7 @@ theorem det_fderiv_sigmaFun (P : StdParams) {t : Fin 3 → ℝ} (ht : t ∈ open
     have hcomp2' : HasFDerivAt (fun x : Fin 3 → ℝ => P.sigmaFun x k.castSucc)
         ((ContinuousLinearMap.proj k : (Fin 2 → ℝ) →L[ℝ] ℝ).comp
           ((fderiv ℝ P.tauFun ![t 0, t 1]).comp proj2CLM)) t :=
-      hasFDerivAt_eq_of' hcomp2 (by funext x; fin_cases k <;> rfl) rfl
+      hasFDerivAt_eq_of hcomp2 (by funext x; fin_cases k <;> rfl) rfl
     have heq := hcomp.unique hcomp2'
     have hv := congrFun (congrArg DFunLike.coe heq) v
     simpa [hproj2] using hv
@@ -994,7 +977,7 @@ private lemma integrateCube_sigmaFace_top_or_bot (P : StdParams) (b : Bool) :
       hdiff.hasFDerivAt
     have h2 := (ContinuousLinearMap.proj k : (Fin 2 → ℝ) →L[ℝ] ℝ).hasFDerivAt.comp t
       (P.tauFun_contDiff.differentiable (by simp) t).hasFDerivAt
-    have heq := h1.unique (hasFDerivAt_eq_of' h2 hfun.symm rfl)
+    have heq := h1.unique (hasFDerivAt_eq_of h2 hfun.symm rfl)
     simpa using congrFun (congrArg DFunLike.coe heq) v
   have hz_sq : ((singularFace P.sigmaCube 2 b).toFun t 2) ^ 2 =
       if b then P.D0 (P.tauFun t) else P.D1 (P.tauFun t) := by
@@ -1036,7 +1019,9 @@ private lemma integrateCube_sigmaFace_top_or_bot (P : StdParams) (b : Bool) :
   rw [hz_sq, h00, h01, h10, h11]
   ring
 
-/-- Предложение 2.2.1: интегральная формула объема тетраэдра в стандартной позиции. -/
+/-- Proposition 2.2.1, Eq. (2.8): integral volume formula for a tetrahedron in standard position.
+
+Предложение 2.2.1, формула (2.8): интегральная формула объема тетраэдра в стандартной позиции. -/
 theorem tetraVolume_std_eq (P : StdParams) {K : ℝ} (hK : K < 0) :
     tetraVolume K P.toTetra =
       -(2 * Real.sqrt (-K) ^ 3)⁻¹ *
@@ -1092,69 +1077,141 @@ theorem tetraVolume_std_eq (P : StdParams) {K : ℝ} (hK : K < 0) :
   rw [h0t, h0f, h1t, h1f, h2t, h2f]
   simp
 
+/-- Замена переменных на треугольнике проекции `Ω` через
+`SingularStokes.integral_domain_eq_integrateCube`. -/
+theorem setIntegral_omegaTriangle_eq_unitCube (P : StdParams) (f : (Fin 2 → ℝ) → ℝ) :
+    (∫ u in P.omegaTriangle, f u) =
+      ∫ s in unitCube 2, (s 0 * P.x₂ * P.y₃) * f (P.tauFun s) := by
+  let ω₂ : DiffForm 2 2 := fun u => f u • basisAlt ![0, 1]
+  have hdet_tau : ∀ x ∈ openUnitCube 2,
+      0 ≤ (1 : ℝ) *
+        LinearMap.det (fderiv ℝ P.tauCube.toFun x : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ)) := by
+    intro x hx
+    change 0 ≤ 1 * LinearMap.det (fderiv ℝ P.tauFun x : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ))
+    rw [one_mul, P.det_fderiv_tauFun]
+    exact le_of_lt (mul_pos (mul_pos (hx 0 trivial).1 P.hx₂) P.hy₃)
+  have hdom := SingularStokes.integral_domain_eq_integrateCube 1 (Or.inl rfl)
+    P.volume_omegaTriangle_diff_interior P.tauCube P.tauFun_bijOn hdet_tau ω₂
+  have hlhs : (∫ u in P.omegaTriangle, ω₂ u (fun j => Pi.single j 1)) =
+      ∫ u in P.omegaTriangle, f u := by
+    refine setIntegral_congr_fun P.isCompact_omegaTriangle.measurableSet fun u _ => ?_
+    simp [ω₂, basisAlt_apply, Matrix.det_fin_two]
+  rw [hlhs, one_mul] at hdom
+  rw [hdom]
+  unfold integrateCube
+  refine setIntegral_congr_fun measurableSet_Icc fun s _ => ?_
+  have hdet2 :
+      fderiv ℝ P.tauFun s (Pi.single 0 1) 0 * fderiv ℝ P.tauFun s (Pi.single 1 1) 1 -
+        fderiv ℝ P.tauFun s (Pi.single 0 1) 1 * fderiv ℝ P.tauFun s (Pi.single 1 1) 0 =
+      s 0 * P.x₂ * P.y₃ := by
+    have htau := P.det_fderiv_tauFun s
+    rw [← LinearMap.det_toMatrix (Pi.basisFun ℝ (Fin 2)), Matrix.det_fin_two] at htau
+    simp only [LinearMap.toMatrix_apply, Pi.basisFun_apply, Pi.basisFun_repr,
+      ContinuousLinearMap.coe_coe] at htau
+    rw [mul_comm (fderiv ℝ P.tauFun s (Pi.single 0 1) 1)]
+    exact htau
+  simp only [pullbackForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    Function.comp_apply, ω₂, basisAlt_apply, Matrix.det_fin_two, Matrix.of_apply,
+    ContinuousAlternatingMap.smul_apply, smul_eq_mul, tauCube, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  rw [hdet2, mul_comm]
 end StdParams
 
-private lemma mem_tetraSpace_comp_perm {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
-    (σ : Equiv.Perm (Fin 4)) : (T ∘ σ) ∈ tetraSpace := by
-  have hpos : ∀ k : Fin 4, (T ∘ σ) k ∈ upperHalfSpace := fun k => hT.1 (σ k)
-  rw [mem_tetraSpace_iff_not_coplanar hpos]
-  intro H hmem
-  exact (mem_tetraSpace_iff_not_coplanar hT.1).mp hT H fun k => by simpa using hmem (σ.symm k)
+private lemma integrateCube_sabitovForm_eq_zero_of_indep_coord
+    (φ : SmoothSingularCube 2 3 upperHalfSpace) (k : Fin 2)
+    (hconst : ∀ t ∈ unitCube 2, ∀ w : ℝ, φ.toFun (Function.update t k w) = φ.toFun t) :
+    integrateCube φ sabitovForm = 0 := by
+  unfold integrateCube
+  refine setIntegral_eq_zero_of_forall_eq_zero fun t ht => ?_
+  rcases φ.exists_open_nbhd with ⟨U, hU, hsub, hsmooth, _⟩
+  have hdiff : DifferentiableAt ℝ φ.toFun t :=
+    (hsmooth.contDiffAt (hU.mem_nhds (hsub ht))).differentiableAt (by simp)
+  let ek : Fin 2 → ℝ := Pi.single k 1
+  let γ : ℝ → Fin 2 → ℝ := fun w => t + (w - t k) • ek
+  have hγ0 : γ (t k) = t := by simp [γ]
+  have hγ_eq (w : ℝ) : γ w = Function.update t k w := by
+    ext i
+    by_cases hik : i = k
+    · subst hik; simp [γ, ek]
+    · simp [γ, ek, hik]
+  have hγ_deriv : HasDerivAt γ ek (t k) := by
+    have h1 : HasDerivAt (fun w : ℝ => (w - t k) • ek) ek (t k) := by
+      have h0 := ((hasDerivAt_id (t k)).sub (hasDerivAt_const (t k) (t k))).smul_const ek
+      rw [sub_zero, one_smul] at h0
+      exact h0
+    have h2 := (hasDerivAt_const (t k) t).add h1
+    rw [zero_add] at h2
+    exact h2
+  have hcomp : HasDerivAt (fun w => φ.toFun (γ w)) (fderiv ℝ φ.toFun t ek) (t k) := by
+    have hfd : HasFDerivAt φ.toFun (fderiv ℝ φ.toFun t) (γ (t k)) := by
+      rw [hγ0]; exact hdiff.hasFDerivAt
+    exact hfd.comp_hasDerivAt (t k) hγ_deriv
+  have hconst_d : HasDerivAt (fun w => φ.toFun (γ w)) 0 (t k) := by
+    have hfun : (fun w => φ.toFun (γ w)) = fun _ => φ.toFun t := by
+      funext w; rw [hγ_eq w, hconst t ht w]
+    rw [hfun]; exact hasDerivAt_const (t k) _
+  have hcol0 : fderiv ℝ φ.toFun t ek = 0 := hcomp.unique hconst_d
+  simp only [pullbackForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    Function.comp_apply, sabitovForm, mkForm2_dim3_apply]
+  fin_cases k
+  · have h0 : fderiv ℝ φ.toFun t (Pi.single 0 1) = 0 := hcol0
+    rw [h0]; simp
+  · have h1 : fderiv ℝ φ.toFun t (Pi.single 1 1) = 0 := hcol0
+    rw [h1]; simp
 
-private lemma tetraSet_comp_perm {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
-    (σ : Equiv.Perm (Fin 4)) :
-    tetraSet (T ∘ σ) = tetraSet T := by
-  have hTσ : (T ∘ σ) ∈ tetraSpace := mem_tetraSpace_comp_perm hT σ
-  have hnorm (k : Fin 4) : oppFaceNormal (T ∘ σ) k = oppFaceNormal T (σ k) := by
-    refine oppFaceNormal_eq_of_plane hTσ k (oppFacePlane hT (σ k)) ?_ ?_
-    · intro m hmk
-      exact oppFaceNormal_inner_vertex hT (fun h => hmk (σ.injective h))
-    · exact oppFaceNormal_inner_self_neg hT (σ k)
-  ext p
-  simp only [tetraSet, mem_ofPred_eq, hnorm]
-  constructor
-  · rintro ⟨hp, hall⟩
-    exact ⟨hp, fun k => by simpa using hall (σ.symm k)⟩
-  · rintro ⟨hp, hall⟩
-    exact ⟨hp, fun k => hall (σ k)⟩
+private lemma sigmaFun_face0_false (P : StdParams) (x y : ℝ) :
+    P.sigmaFun ![0, x, y] = ![0, 0, (1 - y) * P.z1 ![0, 0] + y * P.z0 ![0, 0]] := by
+  have htau : P.tauFun ![0, x] = ![0, 0] := by
+    ext i; fin_cases i <;> simp [StdParams.tauFun]
+  refine fin3_ext ?_ ?_ ?_
+  · change P.tauFun ![0, x] 0 = 0; rw [htau]; rfl
+  · change P.tauFun ![0, x] 1 = 0; rw [htau]; rfl
+  · change (1 - y) * P.z1 (P.tauFun ![0, x]) + y * P.z0 (P.tauFun ![0, x]) =
+      (1 - y) * P.z1 ![0, 0] + y * P.z0 ![0, 0]
+    rw [htau]
 
-/-- Предложение 2.2.2: для любого тетраэдра T ∈ 𝒰 существует гладкий 3-куб σ̃ в ℝ³₊,
-выражающий объем через интеграл внешнего дифференциала формы Сабитова dω. -/
-theorem exists_cube_sabitov_any_tetrahedron {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+private lemma sigmaFun_face0_true (P : StdParams) (x y : ℝ) :
+    P.sigmaFun ![1, x, y] =
+      ![P.tauFun ![1, x] 0, P.tauFun ![1, x] 1, P.z1 (P.tauFun ![1, x])] := by
+  have htau_eq : P.tauFun ![1, x] = ![(1 - x) * P.x₂ + x * P.x₃, x * P.y₃] := by
+    ext i; fin_cases i <;> simp [StdParams.tauFun]
+  have hD_eq : P.D0 (P.tauFun ![1, x]) = P.D1 (P.tauFun ![1, x]) := by
+    rw [htau_eq]
+    have hdiff := P.D0_sub_D1_bary (1 - x) x
+    have h0 : 1 - (1 - x) - x = 0 := by ring
+    rw [h0, mul_zero] at hdiff
+    linarith
+  have hz_eq : P.z0 (P.tauFun ![1, x]) = P.z1 (P.tauFun ![1, x]) :=
+    congrArg Real.sqrt hD_eq
+  refine fin3_ext rfl rfl ?_
+  change (1 - y) * P.z1 (P.tauFun ![1, x]) + y * P.z0 (P.tauFun ![1, x]) =
+    P.z1 (P.tauFun ![1, x])
+  rw [hz_eq]
+  ring
+
+/-- Proposition 2.2.2, Eq. (2.9): Sabitov's surface formula over the four oriented faces of
+`T ∈ 𝒰`.
+
+Предложение 2.2.2, формула (2.9): поверхностная формула Сабитова по 4 граням для `T ∈ 𝒰`. -/
+theorem exists_cube_sabitov_four_faces {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
     {K : ℝ} (hK : K < 0) :
     ∃ σ : SmoothSingularCube 3 3 upperHalfSpace,
       BijOn σ.toFun (openUnitCube 3) (interior (tetraSet T)) ∧
-      tetraVolume K T = -(2 * Real.sqrt (-K) ^ 3)⁻¹ * integrateCube σ (extDeriv sabitovForm) := by
+      integrateCube (singularFace σ 0 false) sabitovForm = 0 ∧
+      integrateCube (singularFace σ 0 true) sabitovForm = 0 ∧
+      tetraVolume K T = -(2 * Real.sqrt (-K) ^ 3)⁻¹ * integrateCube σ (extDeriv sabitovForm) ∧
+      tetraVolume K T = -(2 * Real.sqrt (-K) ^ 3)⁻¹ *
+        (-(integrateCube (singularFace σ 1 true) sabitovForm -
+            integrateCube (singularFace σ 1 false) sabitovForm) +
+         (integrateCube (singularFace σ 2 true) sabitovForm -
+            integrateCube (singularFace σ 2 false) sabitovForm)) := by
   rcases exists_isom_to_standardPosition hT (by decide : (0 : Fin 4) ≠ 1) with
     ⟨g, σp, P, _, _, hact⟩
   have hact_eq : g.actTetra (T ∘ σp) = P.toTetra := funext hact
-  have hTσ : (T ∘ σp) ∈ tetraSpace := mem_tetraSpace_comp_perm hT σp
+  have hTσ : (T ∘ σp) ∈ tetraSpace := tetraSpace_comp_perm hT σp
   have hset_eq : tetraSet T = g.inv.actFun '' tetraSet P.toTetra := by
-    have h1 : tetraSet (g.actTetra (T ∘ σp)) = g.actFun '' tetraSet (T ∘ σp) := by
-      ext q
-      constructor
-      · intro hq
-        refine ⟨g.inv.actFun q, ⟨g.inv.actFun_mem hq.1, fun k => ?_⟩, ?_⟩
-        · have hgi : g.actFun (g.inv.actFun q) = q := by
-            rw [← IsomPos.comp_actFun g g.inv hq.1, IsomPos.comp_inv, IsomPos.id_actFun hq.1]
-          have hk := hq.2 k
-          rw [g.oppFaceNormal_actTetra hTσ k, ← hgi] at hk
-          have hto : toHyperboloidFun (g.actFun (g.inv.actFun q)) =
-              g.mat.mulVec (toHyperboloidFun (g.inv.actFun q)) :=
-            congrArg Subtype.val
-              (toHyperboloid_ofHyperboloid (g.actHyperboloid
-                (toHyperboloid ⟨g.inv.actFun q, g.inv.actFun_mem hq.1⟩)))
-          rw [hto, g.minkowskiInner_mulVec] at hk
-          exact hk
-        · rw [← IsomPos.comp_actFun g g.inv hq.1, IsomPos.comp_inv, IsomPos.id_actFun hq.1]
-      · rintro ⟨p, hp, rfl⟩
-        refine ⟨g.actFun_mem hp.1, fun k => ?_⟩
-        rw [g.oppFaceNormal_actTetra hTσ k]
-        have hto : toHyperboloidFun (g.actFun p) = g.mat.mulVec (toHyperboloidFun p) :=
-          congrArg Subtype.val
-            (toHyperboloid_ofHyperboloid (g.actHyperboloid (toHyperboloid ⟨p, hp.1⟩)))
-        rw [hto, g.minkowskiInner_mulVec]
-        exact hp.2 k
+    have h1 : tetraSet (g.actTetra (T ∘ σp)) = g.actFun '' tetraSet (T ∘ σp) :=
+      tetraSet_actTetra g hTσ
     rw [hact_eq, tetraSet_comp_perm hT σp] at h1
     ext p
     constructor
@@ -1297,21 +1354,96 @@ theorem exists_cube_sabitov_any_tetrahedron {T : Fin 4 → Fin 3 → ℝ} (hT : 
       have hpz : 0 < P.sigmaFun t 2 := hσ_uhs
       positivity
     exact le_of_lt (mul_pos hdet1 (mul_pos (mul_pos (mul_pos h0.1 P.hx₂) P.hy₃) (sub_pos.mpr hlt)))
-  refine ⟨σTilde, hbij, ?_⟩
-  unfold tetraVolume hypVolume
-  have hmeas_T : MeasurableSet (tetraSet T) := by
-    rw [hset_eq]
-    exact (P.isCompact_tetraSet_std.image_of_continuousOn
-      (g.inv.actFun_contDiffOn.continuousOn.mono fun _ hp => hp.1)).measurableSet
-  have hcongr : (∫ p in tetraSet T, volumeDensity K p) =
-      ∫ p in tetraSet T,
-        -(2 * Real.sqrt (-K) ^ 3)⁻¹ * extDeriv sabitovForm p (fun j => Pi.single j 1) :=
-    setIntegral_congr_fun hmeas_T fun p hp => volumeDensity_eq_extDeriv hK hp.1
-  rw [hcongr, integral_const_mul]
-  congr 1
-  have hdom := SingularStokes.integral_domain_eq_integrateCube 1 (Or.inl rfl)
-    hbdry σTilde hbij hdet (extDeriv sabitovForm)
-  simpa only [one_mul] using hdom
+  have hface0 (b : Bool) (s : Fin 2 → ℝ) :
+      faceInclusion (0 : Fin 3) b s = ![faceVal b, s 0, s 1] := by
+    ext i; fin_cases i
+    · exact Fin.insertNth_apply_same (α := fun _ => ℝ) (0 : Fin 3) (faceVal b) s
+    · exact Fin.insertNth_apply_succAbove (α := fun _ => ℝ) (0 : Fin 3) (faceVal b) s 0
+    · exact Fin.insertNth_apply_succAbove (α := fun _ => ℝ) (0 : Fin 3) (faceVal b) s 1
+  have h0f : integrateCube (singularFace σTilde 0 false) sabitovForm = 0 := by
+    refine integrateCube_sabitovForm_eq_zero_of_indep_coord _ 0 fun t _ w => ?_
+    change g.inv.actFun (P.sigmaFun (faceInclusion 0 false (Function.update t 0 w))) =
+      g.inv.actFun (P.sigmaFun (faceInclusion 0 false t))
+    rw [hface0, hface0]
+    simp only [faceVal, Bool.false_eq_true, ↓reduceIte]
+    rw [sigmaFun_face0_false, sigmaFun_face0_false]
+    simp
+  have h0t : integrateCube (singularFace σTilde 0 true) sabitovForm = 0 := by
+    refine integrateCube_sabitovForm_eq_zero_of_indep_coord _ 1 fun t _ w => ?_
+    change g.inv.actFun (P.sigmaFun (faceInclusion 0 true (Function.update t 1 w))) =
+      g.inv.actFun (P.sigmaFun (faceInclusion 0 true t))
+    rw [hface0, hface0]
+    simp only [faceVal, ↓reduceIte]
+    rw [sigmaFun_face0_true, sigmaFun_face0_true]
+    simp
+  have hvol :
+      tetraVolume K T =
+      -(2 * Real.sqrt (-K) ^ 3)⁻¹ * integrateCube σTilde (extDeriv sabitovForm) := by
+    unfold tetraVolume hypVolume
+    have hmeas_T : MeasurableSet (tetraSet T) := by
+      rw [hset_eq]
+      exact (P.isCompact_tetraSet_std.image_of_continuousOn
+        (g.inv.actFun_contDiffOn.continuousOn.mono fun _ hp => hp.1)).measurableSet
+    have hcongr : (∫ p in tetraSet T, volumeDensity K p) =
+        ∫ p in tetraSet T,
+          -(2 * Real.sqrt (-K) ^ 3)⁻¹ * extDeriv sabitovForm p (fun j => Pi.single j 1) :=
+      setIntegral_congr_fun hmeas_T fun p hp => volumeDensity_eq_extDeriv hK hp.1
+    rw [hcongr, integral_const_mul]
+    congr 1
+    have hdom := SingularStokes.integral_domain_eq_integrateCube 1 (Or.inl rfl)
+      hbdry σTilde hbij hdet (extDeriv sabitovForm)
+    simpa only [one_mul] using hdom
+  have hfour :
+      tetraVolume K T = -(2 * Real.sqrt (-K) ^ 3)⁻¹ *
+        (-(integrateCube (singularFace σTilde 1 true) sabitovForm -
+            integrateCube (singularFace σTilde 1 false) sabitovForm) +
+         (integrateCube (singularFace σTilde 2 true) sabitovForm -
+            integrateCube (singularFace σTilde 2 false) sabitovForm)) := by
+    rw [hvol, SingularStokes.stokes_cube_sum isOpen_upperHalfSpace σTilde sabitovForm_contDiffOn,
+      Fin.sum_univ_three]
+    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, even_two, Even.neg_pow,
+      one_pow, one_mul, neg_mul]
+    rw [h0t, h0f]
+    ring
+  exact ⟨σTilde, hbij, h0f, h0t, hvol, hfour⟩
+
+/-- Proposition 2.2.2, Eq. (2.9): smooth singular 3-cube `σ̃` in `ℝ³₊` expressing `V_K(T)` via
+`dω`.
+
+Предложение 2.2.2, формула (2.9): гладкий 3-куб `σ̃` в `ℝ³₊`, выражающий объем `V_K(T)` через
+`dω`. -/
+theorem exists_cube_sabitov_any_tetrahedron {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    {K : ℝ} (hK : K < 0) :
+    ∃ σ : SmoothSingularCube 3 3 upperHalfSpace,
+      BijOn σ.toFun (openUnitCube 3) (interior (tetraSet T)) ∧
+      tetraVolume K T = -(2 * Real.sqrt (-K) ^ 3)⁻¹ * integrateCube σ (extDeriv sabitovForm) := by
+  rcases exists_cube_sabitov_four_faces hT hK with ⟨σ, hbij, _, _, hvol, _⟩
+  exact ⟨σ, hbij, hvol⟩
+
+/-- Section 1.2: every non-degenerate hyperbolic tetrahedron `T ∈ 𝒰` is compact in `ℝ³`.
+
+Раздел 1.2: всякий невырожденный тетраэдр `T ∈ 𝒰` компактен в `ℝ³`. -/
+theorem isCompact_tetraSet {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
+    IsCompact (tetraSet T) := by
+  rcases exists_isom_to_standardPosition hT (by decide : (0 : Fin 4) ≠ 1) with
+    ⟨g, σp, P, _, _, hact⟩
+  have hact_eq : g.actTetra (T ∘ σp) = P.toTetra := funext hact
+  have hTσ : (T ∘ σp) ∈ tetraSpace := tetraSpace_comp_perm hT σp
+  have hset_eq : tetraSet T = g.inv.actFun '' tetraSet P.toTetra := by
+    have h1 := tetraSet_actTetra g hTσ
+    rw [hact_eq, tetraSet_comp_perm hT σp] at h1
+    ext p
+    constructor
+    · intro hp
+      refine ⟨g.actFun p, ?_, g.inv_actFun_actFun hp.1⟩
+      rw [h1]; exact ⟨p, hp, rfl⟩
+    · rintro ⟨q, hq, rfl⟩
+      rw [h1] at hq
+      rcases hq with ⟨p, hp, rfl⟩
+      rwa [g.inv_actFun_actFun hp.1]
+  rw [hset_eq]
+  exact P.isCompact_tetraSet_std.image_of_continuousOn
+    (g.inv.actFun_contDiffOn.continuousOn.mono fun _ hp => hp.1)
 
 end HyperbolicSchlafli
 

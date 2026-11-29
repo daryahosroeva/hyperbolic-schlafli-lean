@@ -3,8 +3,15 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Model.Hyperplanes
+module
+
+public import HyperbolicSchlafli.Model.Hyperplanes
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.MathlibAux
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Analysis.Calculus.FDeriv.Pow
+import Mathlib.MeasureTheory.Function.Jacobian
 
 /-!
 # Isometries
@@ -14,28 +21,14 @@ in `ℝ³₊`, stabilizer of `(0, 0, 1)`, and invariance of hyperbolic distances
 and hyperbolic volume.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set MeasureTheory
 open scoped Topology
 
 namespace HyperbolicSchlafli
-
-private lemma minkowskiMat_transpose : minkowskiMat.transpose = minkowskiMat := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [minkowskiMat]
-
-private lemma minkowskiMat_mul_self : minkowskiMat * minkowskiMat = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [minkowskiMat, Matrix.mul_apply, Fin.sum_univ_four]
-
-private lemma minkowskiMat_det : minkowskiMat.det = -1 := by
-  simp [minkowskiMat, Matrix.det_diagonal, Fin.prod_univ_four]
-
-private lemma minkowskiInner_eq_dotProduct (u v : Fin 4 → ℝ) :
-    minkowskiInner u v = dotProduct u (minkowskiMat.mulVec v) := by
-  simp only [minkowskiInner, dotProduct, Matrix.mulVec_diagonal, minkowskiMat, Fin.sum_univ_four]
-  simp
 
 private lemma transpose_mul_minkowski_mul_apply (M : Matrix (Fin 4) (Fin 4) ℝ) (i j : Fin 4) :
     (M.transpose * minkowskiMat * M) i j =
@@ -84,36 +77,6 @@ private lemma det_fin4 (M : Matrix (Fin 4) (Fin 4) ℝ) :
   norm_num
   ring
 
-private lemma det_fin4_expand (M : Matrix (Fin 4) (Fin 4) ℝ) :
-    M.det =
-      M 0 0 * (M 1 1 * M 2 2 * M 3 3 - M 1 1 * M 2 3 * M 3 2 -
-               M 1 2 * M 2 1 * M 3 3 + M 1 2 * M 2 3 * M 3 1 +
-               M 1 3 * M 2 1 * M 3 2 - M 1 3 * M 2 2 * M 3 1) -
-      M 0 1 * (M 1 0 * M 2 2 * M 3 3 - M 1 0 * M 2 3 * M 3 2 -
-               M 1 2 * M 2 0 * M 3 3 + M 1 2 * M 2 3 * M 3 0 +
-               M 1 3 * M 2 0 * M 3 2 - M 1 3 * M 2 2 * M 3 0) +
-      M 0 2 * (M 1 0 * M 2 1 * M 3 3 - M 1 0 * M 2 3 * M 3 1 -
-               M 1 1 * M 2 0 * M 3 3 + M 1 1 * M 2 3 * M 3 0 +
-               M 1 3 * M 2 0 * M 3 1 - M 1 3 * M 2 1 * M 3 0) -
-      M 0 3 * (M 1 0 * M 2 1 * M 3 2 - M 1 0 * M 2 2 * M 3 1 -
-               M 1 1 * M 2 0 * M 3 2 + M 1 1 * M 2 2 * M 3 0 +
-               M 1 2 * M 2 0 * M 3 1 - M 1 2 * M 2 1 * M 3 0) := by
-  have h0 : M.submatrix Fin.succ (Fin.succAbove 0) =
-      Matrix.of ![![M 1 1, M 1 2, M 1 3], ![M 2 1, M 2 2, M 2 3], ![M 3 1, M 3 2, M 3 3]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have h1 : M.submatrix Fin.succ (Fin.succAbove 1) =
-      Matrix.of ![![M 1 0, M 1 2, M 1 3], ![M 2 0, M 2 2, M 2 3], ![M 3 0, M 3 2, M 3 3]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have h2 : M.submatrix Fin.succ (Fin.succAbove 2) =
-      Matrix.of ![![M 1 0, M 1 1, M 1 3], ![M 2 0, M 2 1, M 2 3], ![M 3 0, M 3 1, M 3 3]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have h3 : M.submatrix Fin.succ (Fin.succAbove 3) =
-      Matrix.of ![![M 1 0, M 1 1, M 1 2], ![M 2 0, M 2 1, M 2 2], ![M 3 0, M 3 1, M 3 2]] := by
-    ext i j; fin_cases i <;> fin_cases j <;> rfl
-  rw [det_fin4, h0, h1, h2, h3]
-  simp only [Matrix.det_fin_three, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val]
-
 private lemma mul_eq_one_of_mul_eq_one {A B : Matrix (Fin 4) (Fin 4) ℝ}
     (h : A * B = 1) : B * A = 1 := by
   have hdet : A.det * B.det = 1 := by rw [← Matrix.det_mul, h, Matrix.det_one]
@@ -126,23 +89,9 @@ private lemma mul_eq_one_of_mul_eq_one {A B : Matrix (Fin 4) (Fin 4) ℝ}
   rw [hAeq]
   exact Matrix.mul_nonsing_inv B hB
 
-private lemma hasFDerivAt_eq_of {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : E → F} {f' g' : E →L[ℝ] F} {x : E}
-    (h : HasFDerivAt f f' x) (hfun : f = g) (hder : f' = g') : HasFDerivAt g g' x := by
-  subst hfun; subst hder; exact h
+/-- Section 1.1: orientation-preserving isometry of `ℍ³` represented as an element of `SO⁺(3, 1)`.
 
-private lemma hasFDerivAt_div_real {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f g : E → ℝ} {f' g' : E →L[ℝ] ℝ} {x : E}
-    (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) (hx : g x ≠ 0) :
-    HasFDerivAt (fun y => f y / g y)
-      ((g x)⁻¹ • f' - (f x / g x ^ 2) • g') x := by
-  have hinv : HasFDerivAt (fun y => (g y)⁻¹) ((-(g x ^ 2)⁻¹) • g') x :=
-    (hasDerivAt_inv hx).comp_hasFDerivAt x hg
-  refine hasFDerivAt_eq_of (hf.mul hinv) ?_ ?_
-  · funext y; simp [div_eq_mul_inv]
-  · ext v; simp; field_simp [hx]; ring
-
-/-- Сохраняющая ориентацию изометрия пространства ℍ³ как элемент SO⁺(3, 1). -/
+Раздел 1.1: сохраняющая ориентацию изометрия `ℍ³` как элемент группы `SO⁺(3, 1)`. -/
 @[ext]
 structure IsomPos where
   mat : Matrix (Fin 4) (Fin 4) ℝ
@@ -185,7 +134,7 @@ private lemma row0_neg_mem (g : IsomPos) :
     (-g.mat 0 2) * (-g.mat 0 2) + (-g.mat 0 3) * (-g.mat 0 3) = -1
   linarith
 
-private lemma mulVec_zero_pos (g : IsomPos) {v : Fin 4 → ℝ} (hv : v ∈ hyperboloidSet) :
+lemma mulVec_zero_pos (g : IsomPos) {v : Fin 4 → ℝ} (hv : v ∈ hyperboloidSet) :
     0 < g.mat.mulVec v 0 := by
   have hpos := neg_minkowskiInner_pos_of_mem g.row0_neg_mem hv
   have heq : g.mat.mulVec v 0 =
@@ -622,7 +571,9 @@ private lemma det_smul_id3 (c : ℝ) :
   rw [hmat, Matrix.det_diagonal, Fin.prod_univ_three]
   ring
 
-/-- Изометрия действует гладко на верхнем полупространстве ℝ³₊. -/
+/-- Section 1.1: any isometry `g ∈ Isom⁺(ℍ³)` acts smoothly (`C^∞`) on `ℝ³₊`.
+
+Раздел 1.1: всякая изометрия `g ∈ Isom⁺(ℍ³)` действует гладко на `ℝ³₊`. -/
 theorem actFun_contDiffOn (g : IsomPos) : ContDiffOn ℝ ⊤ g.actFun upperHalfSpace := by
   have hc (k : Fin 3) : ContDiffOn ℝ ⊤ (fun p : Fin 3 → ℝ => p k) upperHalfSpace :=
     (contDiff_apply (𝕜 := ℝ) (F' := fun _ : Fin 3 => ℝ) (i := k)).contDiffOn
@@ -749,7 +700,10 @@ private lemma hasFDerivAt_rotOrigin_base (R : Matrix (Fin 3) (Fin 3) ℝ)
     simp [L_of, L_of_c, L_to, L_to_c, mat4CLM_apply, mat3CLM_apply, dotProduct,
       Fin.sum_univ_four, rotOrigin, p0, p1, p2, q0, q1, q2, q3]
 
-/-- Якобиан действия любой изометрии `g ∈ Isom⁺(ℍ³)` в точке `p ∈ ℝ³₊` равен `(g(p)_z / p_z)³`. -/
+/-- Section 1.1: Jacobian determinant of `g ∈ Isom⁺(ℍ³)` in `ℝ³₊` equals `(g(p)_z / p_z)³`.
+
+Раздел 1.1: якобиан действия изометрии `g ∈ Isom⁺(ℍ³)` в точке `p ∈ ℝ³₊` равен
+`(g(p)_z / p_z)³`. -/
 theorem det_fderiv_actFun (g : IsomPos) {p : Fin 3 → ℝ} (hp : p ∈ upperHalfSpace) :
     LinearMap.det (fderiv ℝ g.actFun p : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) =
       (g.actFun p 2 / p 2) ^ 3 := by
@@ -871,7 +825,9 @@ theorem det_fderiv_actFun (g : IsomPos) {p : Fin 3 → ℝ} (hp : p ∈ upperHal
     det_smul_id3]
   field_simp [ne_of_gt hpz]
 
-/-- Инвариантность гиперболического расстояния относительно Isom⁺(ℍ³). -/
+/-- Section 1.1: invariance of hyperbolic distance under `Isom⁺(ℍ³)`.
+
+Раздел 1.1: инвариантность гиперболического расстояния относительно `Isom⁺(ℍ³)`. -/
 theorem hypDistK_map (g : IsomPos) (K : ℝ) (p q : H3) :
     hypDistK K (g.actH3 p) (g.actH3 q) = hypDistK K p q := by
   unfold hypDistK hypDist actH3
@@ -880,13 +836,17 @@ theorem hypDistK_map (g : IsomPos) (K : ℝ) (p q : H3) :
       (g.mat.mulVec (toHyperboloid q).1)) / Real.sqrt (-K) = _
   rw [g.minkowskiInner_mulVec]
 
-/-- Инвариантность двугранных углов относительно Isom⁺(ℍ³). -/
+/-- Section 1.1: invariance of dihedral angles under `Isom⁺(ℍ³)`.
+
+Раздел 1.1: инвариантность двугранных углов относительно `Isom⁺(ℍ³)`. -/
 theorem dihedralAngle_map (g : IsomPos) (H₁ H₂ : HyperbolicPlane) :
     dihedralAngle (g.actPlane H₁) (g.actPlane H₂) = dihedralAngle H₁ H₂ := by
   unfold dihedralAngle actPlane
   rw [g.minkowskiInner_mulVec]
 
-/-- Инвариантность гиперболического объема относительно Isom⁺(ℍ³). -/
+/-- Section 1.1: invariance of hyperbolic volume under `Isom⁺(ℍ³)`.
+
+Раздел 1.1: инвариантность гиперболического объема относительно `Isom⁺(ℍ³)`. -/
 theorem hypVolume_image (g : IsomPos) {K : ℝ} (hK : K < 0)
     {S : Set (Fin 3 → ℝ)} (hS : S ⊆ upperHalfSpace) (hm : MeasurableSet S) :
     hypVolume K (g.actFun '' S) = hypVolume K S := by

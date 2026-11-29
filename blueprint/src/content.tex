@@ -176,6 +176,7 @@
 \end{lemma}
 \begin{proof}
 \uses{def:tetra_space, lem:isom_invariance}
+\leanok
 Открытость следует из непрерывности многочлена $\det$. Инвариантность длин, двугранных углов и объема вытекает из эквивариантности нормалей $e_k(g \cdot T) = M e_k(T)$ и Леммы~\ref{lem:isom_invariance}.
 \end{proof}
 
@@ -196,6 +197,7 @@
 \end{proposition}
 \begin{proof}
 \uses{def:std_pos, lem:isom_invariance}
+\leanok
 Строится композиция горизонтального сдвига, гомотетии, вращения вокруг $(0, 0, 1)$ из $\mathrm{SO}(3)$ и поворота вокруг оси $Oz$ (при необходимости с перестановкой $A_2 \leftrightarrow A_3$).
 \end{proof}
 
@@ -220,6 +222,7 @@
 \end{lemma}
 \begin{proof}
 \uses{def:hemisphere_params, lem:hyperplane_coords}
+\leanok
 Вогнутость $D_i$ на выпуклом треугольнике $\Omega$ дает минимум в вершинах; аффинность $D_0 - D_1 = (1 - q^2) - 2\Delta a\,x - 2\Delta b\,y$ обеспечивает знак $z_0 - z_1$.
 \end{proof}
 
@@ -244,6 +247,7 @@ V_K(T) = -\frac{1}{2(\sqrt{-K})^3}\left(\int_\Omega \frac{dx\,dy}{D_0(x,y)} - \i
 \end{proposition}
 \begin{proof}
 \uses{def:cube_param, lem:sabitov_exact, lem:height_bounds}
+\leanok
 Применяются \texttt{SingularStokes.integral\_domain\_eq\_integrateCube} и \texttt{SingularStokes.stokes\_cube\_sum} к форме Сабитова $\omega$; на четырех боковых/вырожденных гранях $\sigma$ обратный образ $\omega$ равен нулю, а на гранях $w = 1$ и $w = 0$ дает интегралы по $\Omega$.
 \end{proof}
 
@@ -260,6 +264,7 @@ V_K(T) = -\frac{1}{2(\sqrt{-K})^3}\left(\int_\Omega \frac{dx\,dy}{D_0(x,y)} - \i
 \end{lemma}
 \begin{proof}
 \uses{prop:vol_tetrahedron, lem:height_bounds}
+\leanok
 Используется равномерная нижняя оценка $D_1 \ge \varepsilon > 0$ для применения \texttt{hasDerivAt\_integral\_of\_dominated\_loc\_of\_deriv\_le} и теорема Стокса для $1$-форм $\eta_1, \eta_2$ на $\tau$.
 \end{proof}
 
@@ -276,11 +281,476 @@ K\big(I_1^{(3)} + I_2^{(3)}\big) = \frac{1}{2}\, l_{13}\, \frac{\partial \theta_
 \end{lemma}
 \begin{proof}
 \uses{lem:green_I1_I2, lem:hyperboloid_dist, lem:hyperplane_coords}
+\leanok
 Для ребра $A_1 A_2$ вычисляется интеграл $L_1$, связывающий $l_{12}$ и производную $\theta_{12} = \arccos(b_1 / R_1)$. Для ребра $A_1 A_3$ используется инвариантность кососимметрических $1$-форм при повороте на угол $\varphi$ вокруг $Oz$.
 \end{proof}
 
-\chapter{Формула Шлефли для выпуклого многогранника}
-% Будет заполнено на следующем шаге
+% ============================================================
+\section{Вклад ребра пересечения полусфер и частная производная $\partial V / \partial q$}
+% ============================================================
 
-\chapter{Матрица Грама, тождество Якоби и формула Сфорца}
-% Будет заполнено на следующем шаге
+\begin{lemma}[Вклад ребра $A_2 A_3 = S_0 \cap S_1$]
+\label{lem:edge_A2A3}
+\lean{HyperbolicSchlafli.StdParams.WParam, HyperbolicSchlafli.StdParams.WParam_pos, HyperbolicSchlafli.StdParams.edgeDihedralAngle_23_eq, HyperbolicSchlafli.StdParams.hasDerivAt_theta23_q, HyperbolicSchlafli.StdParams.edgeLength_23_eq, HyperbolicSchlafli.StdParams.edge_A2A3_contrib}
+\uses{lem:green_I1_I2, lem:height_bounds}
+\leanok
+Величина $W := 4 R_0^2 R_1^2 - (R_0^2 + R_1^2 - d^2)^2$ строго положительна, внутренний двугранный угол при ребре $A_2 A_3$ удовлетворяет $\cos\theta_{23} = \frac{R_0^2 + R_1^2 - d^2}{2 R_0 R_1}$, гиперболическая длина ребра равна $l_{23} = \frac{\sqrt{W}}{2\,\Delta a\,\sqrt{-K}}\,J$, и вклад отрезка $A'_2 A'_3$ в производную объема равен
+\[
+K\big(I_1^{(2)} + I_2^{(2)}\big) = \frac{1}{2}\, l_{23}\, \frac{\partial \theta_{23}}{\partial q}.
+\]
+\end{lemma}
+\begin{proof}
+\uses{lem:green_I1_I2, lem:hyperplane_coords, lem:edge_vertical}
+\leanok
+Вдоль прямой пересечения полусфер $2\Delta a(x - a_1) + 2\Delta b(y - b_1) = R_0^2 - R_1^2 - d^2$ выражаются $I_1^{(2)}$, $I_2^{(2)}$ и длина $l_{23}$ через одномерный интеграл $J$. Сокращение множителя $\sqrt{W}$ в произведении $l_{23}\,\frac{\partial\theta_{23}}{\partial q}$ дает требуемое тождество.
+\end{proof}
+
+\begin{proposition}[Частная производная объема по параметру $q$]
+\label{prop:partial_q}
+\lean{HyperbolicSchlafli.tetraEdges, HyperbolicSchlafli.sum_tetraEdges, HyperbolicSchlafli.StdParams.hasDerivAt_theta01_q, HyperbolicSchlafli.StdParams.hasDerivAt_theta02_q, HyperbolicSchlafli.StdParams.hasDerivAt_theta03_q, HyperbolicSchlafli.StdParams.partial_q_schlafli}
+\uses{lem:edge_vertical, lem:edge_A2A3}
+\leanok
+Для тетраэдра в стандартной позиции двугранные углы $\theta_{01}, \theta_{02}, \theta_{03}$ при вершине $A_0$ не зависят от $q$, и выполняется равенство
+\[
+K\,\frac{\partial V_K}{\partial q} = \frac{1}{2} \sum_{0 \le i < j \le 3} l_{ij}\,\frac{\partial \theta_{ij}}{\partial q}.
+\]
+\end{proposition}
+\begin{proof}
+\uses{lem:green_I1_I2, lem:edge_vertical, lem:edge_A2A3}
+\leanok
+Уравнения граней $F_0, F_2, F_3$ не зависят от $q$, откуда $\frac{\partial\theta_{01}}{\partial q} = \frac{\partial\theta_{02}}{\partial q} = \frac{\partial\theta_{03}}{\partial q} = 0$. Суммирование Лемм~\ref{lem:edge_vertical} и~\ref{lem:edge_A2A3} с учетом $\frac{\partial V_K}{\partial q} = I_1 + I_2$ завершает доказательство.
+\end{proof}
+
+% ============================================================
+\section{Переход к полному дифференциалу функции объема}
+% ============================================================
+
+\begin{lemma}[Дифференцируемость двугранных углов и объема на $\mathcal{U}$]
+\label{lem:diff_vol_angles}
+\lean{HyperbolicSchlafli.contDiffAt_toHyperboloidFun, HyperbolicSchlafli.differentiableAt_edgeDihedralAngle, HyperbolicSchlafli.differentiableAt_tetraVolume}
+\uses{lem:open_space, prop:vol_tetrahedron}
+\leanok
+В каждой точке $T \in \mathcal{U}$ все шесть функций двугранных углов $\theta_{ij} : (\mathbb{R}^3)^4 \to \mathbb{R}$ и функция гиперболического объема $V_K : (\mathbb{R}^3)^4 \to \mathbb{R}$ дифференцируемы по Фреше.
+\end{lemma}
+\begin{proof}
+\uses{lem:open_space, prop:to_std_pos, prop:vol_tetrahedron}
+\leanok
+Гладкость $\theta_{ij}$ следует из $C^\infty$-гладкости отображения $\Psi$, обратной матрицы вершин в $\mathcal{H}^3$ и строгих оценок $|\langle e_r, e_s \rangle_{3,1}| < 1$. Дифференцируемость $V_K$ устанавливается через гладкую локальную карту приведения к стандартной позиции и дифференцирование под знаком интеграла в формуле Предложения~\ref{prop:vol_tetrahedron}.
+\end{proof}
+
+\begin{lemma}[12-мерный базис касательных геодезических деформаций]
+\label{lem:tangent_basis}
+\lean{HyperbolicSchlafli.exists_edgeDeform_tangent, HyperbolicSchlafli.span_edgeDeform_eq_top}
+\uses{prop:to_std_pos, lem:klein_diffeo}
+\leanok
+Для любого $T \in \mathcal{U}$ и каждой упорядоченной пары $(k, j)$ ($k \neq j$) существует гладкая кривая $\gamma_{k,j}(s) \in \mathcal{U}$, сдвигающая вершину $A_k$ вдоль геодезической $A_k A_j$ при неподвижных остальных вершинах. Двенадцать касательных векторов $X_{k,j} = \gamma'_{k,j}(0)$ порождают все 12-мерное пространство $(\mathbb{R}^3)^4$.
+\end{lemma}
+\begin{proof}
+\uses{prop:to_std_pos, lem:klein_diffeo}
+\leanok
+Диффеоморфизм $\Phi : \mathbb{R}^3_+ \xrightarrow{\sim} \mathbb{K}^3$ переводит геодезические отрезки в евклидовы отрезки модели Клейна. Некомпланарность четырех вершин в $\mathbb{K}^3$ гарантирует линейную независимость трех касательных векторов $\{X_{k,j}\}_{j \neq k}$ в каждом слагаемом $T_{A_k}\mathbb{R}^3$.
+\end{proof}
+
+\begin{theorem}[Формула Шлефли для гиперболического тетраэдра]
+\label{thm:schlafli_tetrahedron}
+\lean{HyperbolicSchlafli.schlafli_tetrahedron, HyperbolicSchlafli.schlafli_tetrahedron_family}
+\uses{prop:partial_q, lem:diff_vol_angles, lem:tangent_basis}
+\leanok
+Для любого компактного невырожденного тетраэдра $T \in \mathcal{U}$ при кривизне $K < 0$ выполняется тождество дифференциальных $1$-форм
+\[
+K\, dV_K(T) = \frac{1}{2} \sum_{0 \le i < j \le 3} l_{ij}(T)\, d\theta_{ij}(T).
+\]
+В частности, вдоль любого гладкого семейства $T(t) \in \mathcal{U}$ справедливо равенство $K \frac{d}{dt} V_K(T(t)) = \frac{1}{2} \sum_{0 \le i < j \le 3} l_{ij}(T(t))\,\frac{d}{dt}\theta_{ij}(T(t))$.
+\end{theorem}
+\begin{proof}
+\uses{prop:partial_q, lem:diff_vol_angles, lem:tangent_basis, lem:open_space}
+\leanok
+Вдоль каждой элементарной кривой $\gamma_{k,j}$ приведение к стандартной позиции и $\operatorname{Isom}^+(\mathbb{H}^3)$-инвариантность сводят равенство $1$-форм к Предложению~\ref{prop:partial_q}. По Лемме~\ref{lem:tangent_basis} векторы $\{X_{k,j}\}$ порождают $(\mathbb{R}^3)^4$, откуда два линейных функционала совпадают тождественно.
+\end{proof}
+
+\chapter{Формула Шлефли для произвольного выпуклого многогранника}
+
+Доказательство организовано в два слоя: комбинаторно-аналитический слой для произвольных триангулированных семейств (\texttt{AbstractComplex}, \texttt{EdgeCancellation}) и конкретный геометрический слой для компактных выпуклых многогранников через модель Клейна и конусную триангуляцию (\texttt{ConvexPolyhedron}, \texttt{ConeTriangulation}, \texttt{ConeCombinatorics}, \texttt{CircleMeasure}, \texttt{ConeAngleSums}, \texttt{ConeFamily}).
+
+% ============================================================
+\section{Выпуклые многогранники, конусная триангуляция и аддитивность}
+% ============================================================
+
+\begin{definition}[Компактный выпуклый многогранник и гладкая деформация]
+\label{def:convex_polyhedron}
+\lean{HyperbolicSchlafli.hypClosedHalfSpace, HyperbolicSchlafli.hypOpenHalfSpace, HyperbolicSchlafli.kleinAff, HyperbolicSchlafli.HyperbolicConvexPolyhedron, HyperbolicSchlafli.HyperbolicConvexPolyhedron.carrier, HyperbolicSchlafli.HyperbolicConvexPolyhedron.kleinCarrier, HyperbolicSchlafli.HyperbolicConvexPolyhedron.faceSet, HyperbolicSchlafli.HyperbolicConvexPolyhedron.volume, HyperbolicSchlafli.HyperbolicConvexPolyhedron.polyEdgeLength, HyperbolicSchlafli.HyperbolicConvexPolyhedron.polyDihedralAngle, HyperbolicSchlafli.SmoothPolyhedronFamily}
+\uses{def:hyperplanes, def:klein_model}
+\leanok
+Компактный выпуклый гиперболический многогранник $P = \bigcap_{i \in \mathcal{F}(P)} H_i^- \subset \mathbb{R}^3_+$ (\texttt{HyperbolicConvexPolyhedron}) задается конечными множествами вершин, ребер и граней с условиями инцидентности и строгой выпуклости граней в модели Клейна. Гладкое семейство $P(t)$ фиксированного комбинаторного типа формализуется структурой \texttt{SmoothPolyhedronFamily}.
+\end{definition}
+
+\begin{lemma}[Выпуклость в модели Клейна и отождествление тетраэдра с $3$-симплексом]
+\label{lem:klein_tetra_convex}
+\lean{HyperbolicSchlafli.convex_kleinBall, HyperbolicSchlafli.convex_kleinHalfSpace, HyperbolicSchlafli.toKleinFun_image_tetraSet, HyperbolicSchlafli.mem_tetraSpace_of_klein_not_coplanar, HyperbolicSchlafli.HyperbolicConvexPolyhedron.convex_kleinCarrier, HyperbolicSchlafli.HyperbolicConvexPolyhedron.isCompact_kleinCarrier, HyperbolicSchlafli.HyperbolicConvexPolyhedron.mem_kleinCarrier_iff}
+\uses{def:convex_polyhedron, lem:klein_diffeo, lem:open_space}
+\leanok
+Образ любого невырожденного тетраэдра $T \in \mathcal{U}$ в модели Клейна совпадает с евклидовой выпуклой оболочкой его четырех вершин $\operatorname{conv}\{\Phi(T_0), \dots, \Phi(T_3)\} \subset \mathbb{K}^3$, а образ $\Phi(P)$ компактного выпуклого многогранника $P$ является компактным выпуклым множеством внутри $\mathbb{K}^3$, заданным системой аффинных неравенств.
+\end{lemma}
+\begin{proof}
+\uses{def:convex_polyhedron, lem:hyperplane_coords, lem:klein_diffeo}
+\leanok
+Пересчет неравенств $\langle e_k, \Psi(p) \rangle_{3,1} \le 0$ через Лемму~\ref{lem:hyperplane_coords} переводит гиперболические полупространства в евклидовы полупространства в $\mathbb{K}^3$, а барицентрическое разложение в $\mathbb{R}^3$ отождествляет $\Phi(T)$ с евклидовым $3$-симплексом.
+\end{proof}
+
+\begin{definition}[Абстрактная правильная триангуляция и семейство триангуляций]
+\label{def:proper_triangulation}
+\lean{HyperbolicSchlafli.EdgeClass, HyperbolicSchlafli.SimplicialTetraComplex, HyperbolicSchlafli.FacePairing, HyperbolicSchlafli.TriangulatedFamily, HyperbolicSchlafli.TriangulatedFamily.atTime}
+\uses{def:tetra_space}
+\leanok
+Правильной симплициальной триангуляцией области $P \subset \mathbb{R}^3_+$ (\texttt{SimplicialTetraComplex}) называется конечное семейство невырожденных тетраэдров $\{T_k\}_{k \in \iota}$, покрывающее $P$, попарные пересечения которых имеют трехмерную меру Лебега нуль. Структура \texttt{TriangulatedFamily} описывает гладкое семейство триангуляций фиксированного комбинаторного типа с разбиением ребер на три класса \texttt{EdgeClass}.
+\end{definition}
+
+\begin{proposition}[Существование конусной триангуляции без добавления вершин]
+\label{prop:triangulation_exists}
+\lean{HyperbolicSchlafli.oppFaces, HyperbolicSchlafli.ConeIdx, HyperbolicSchlafli.coneTetraVerts, HyperbolicSchlafli.coneTetra, HyperbolicSchlafli.coneTetra_mem_tetraSpace, HyperbolicSchlafli.coneTetra_cover, HyperbolicSchlafli.coneTetra_pairwise_inter_null, HyperbolicSchlafli.exists_cone_triangulation}
+\uses{def:proper_triangulation, lem:klein_tetra_convex}
+\leanok
+Для любого компактного выпуклого многогранника $P$ и любой его вершины $v_0 \in \mathcal{V}(P)$ конусы из $v_0$ над веерными разбиениями всех граней $F \not\ni v_0$ образуют правильную симплициальную триангуляцию $\mathcal{T}$ с $\mathcal{V}(\mathcal{T}) = \mathcal{V}(P)$.
+\end{proposition}
+\begin{proof}
+\uses{lem:klein_tetra_convex}
+\leanok
+В модели Клейна невырожденность следует из некомпланарности $v_0$ с плоскостями $H_F$ ($v_0 \notin F$), покрытие доказывается методом выхода луча из $v_0$ на противоположную грань, а нулевая мера попарных пересечений --- разделяющими аффинными плоскостями граней и диагоналей.
+\end{proof}
+
+\begin{proposition}[Аддитивность объема и поверхностная формула Сабитова для $P$]
+\label{prop:integral_additivity}
+\lean{HyperbolicSchlafli.exists_cube_sabitov_four_faces, HyperbolicSchlafli.isCompact_tetraSet, HyperbolicSchlafli.sum_integrateCube_cancel_internal, HyperbolicSchlafli.hypVolume_eq_sum_tetra, HyperbolicSchlafli.hypVolume_eq_sabitov_boundary_faces}
+\uses{def:proper_triangulation, prop:vol_tetrahedron}
+\leanok
+Для любой правильной триангуляции $\mathcal{T} = \{T_k\}_{k \in \iota}$ области $P$ выполняется аддитивность объема $V_K(P) = \sum_{k \in \iota} V_K(T_k)$. При суммировании поверхностной формулы Сабитова по тетраэдрам интегралы 2-формы $\omega$ по спаренным внутренним граням с противоположной ориентацией взаимно уничтожаются, оставляя лишь интегралы по внешним граням $\partial P$.
+\end{proposition}
+\begin{proof}
+\uses{def:proper_triangulation, prop:vol_tetrahedron}
+\leanok
+Аддитивность меры вытекает из $\mu(T_k \cap T_m) = 0$ при $k \neq m$. Сокращение спаренных граней реализуется через \texttt{SingularStokes.integrateCube\_reverse} и \texttt{exists\_cube\_sabitov\_four\_faces}.
+\end{proof}
+
+% ============================================================
+\section{Дифференцирование суммы объемов и комбинаторика конуса}
+% ============================================================
+
+\begin{proposition}[Почленное дифференцирование суммы объемов]
+\label{prop:termwise_diff}
+\lean{HyperbolicSchlafli.deriv_polyhedronVolume_eq_double_sum}
+\uses{prop:integral_additivity, thm:schlafli_tetrahedron}
+\leanok
+Для любого гладкого семейства триангуляций $F$ в окрестности точки $t$ справедливо равенство
+\[
+K\,\frac{d}{dt}V_K(P(t)) = \frac{1}{2} \sum_{k \in \iota} \sum_{e \in \mathcal{E}(T_k)} l_e(t)\,\frac{d}{dt}\theta_e(T_k(t)).
+\]
+\end{proposition}
+\begin{proof}
+\uses{prop:integral_additivity, thm:schlafli_tetrahedron}
+\leanok
+Применяется аддитивность объема (Предложение~\ref{prop:integral_additivity}), линейность производной и Теорема~\ref{thm:schlafli_tetrahedron} к каждому тетраэдру $T_k(t)$.
+\end{proof}
+
+\begin{lemma}[Комбинаторная локализация ребер в конусной триангуляции]
+\label{lem:cone_combinatorics}
+\lean{HyperbolicSchlafli.adjacent_on_face_of_mem_other_face, HyperbolicSchlafli.edge_in_coneTriangulation, HyperbolicSchlafli.toKleinFun_mid_convex_combo, HyperbolicSchlafli.coneTetra_has_edge_of_mem_mid}
+\uses{prop:triangulation_exists}
+\leanok
+Всякое ребро многогранника $P$ входит в множество ребер конусной триангуляции. Если внутренняя точка (середина) ребра $e = \{u, v\}$ одного из тетраэдров конусной триангуляции принадлежит другому тетраэдру $T_k$, то обе вершины $u, v$ принадлежат $T_k$.
+\end{lemma}
+\begin{proof}
+\uses{prop:triangulation_exists, lem:klein_tetra_convex}
+\leanok
+Доказывается анализом барицентрических координат середины ребра в модели Клейна и свойством смежности общих вершин двух различных граней строго выпуклого многогранника.
+\end{proof}
+
+% ============================================================
+\section{Классификация ребер, угловая мера и суммы двугранных углов}
+% ============================================================
+
+\begin{lemma}[Одномерная мера Лебега на окружности $S^1$]
+\label{lem:circle_measure}
+\lean{HyperbolicSchlafli.volume_halfCircle_Ico, HyperbolicSchlafli.volume_sector_Ico, HyperbolicSchlafli.volume_biUnion_finset_of_inter_null}
+\leanok
+Мера полуокружности $\{\varphi \in [0, 2\pi) \mid n_1 \cos\varphi + n_2 \sin\varphi \le 0\}$ при $n_1^2 + n_2^2 = 1$ равна $\pi$; мера пересечения двух непараллельных полуокружностей равна $\arccos(-(n_1 \cdot n_2))$, а его граница имеет меру нуль; мера конечного объединения измеримых множеств с попарными пересечениями меры нуль равна сумме их мер.
+\end{lemma}
+\begin{proof}
+\leanok
+Вычисляется сведением к отрезкам на $[0, 2\pi)$ по периодичности $\cos, \sin$ и индукцией по конечному множеству для аддитивности меры с пренебрежимыми пересечениями.
+\end{proof}
+
+\begin{lemma}[Разбиение ребер комплекса на три класса]
+\label{lem:edge_partition}
+\lean{HyperbolicSchlafli.TriangulatedFamily.angleSum, HyperbolicSchlafli.TriangulatedFamily.interior3Edges, HyperbolicSchlafli.TriangulatedFamily.face2Edges, HyperbolicSchlafli.TriangulatedFamily.boundary1Edges, HyperbolicSchlafli.TriangulatedFamily.sum_edges_partition}
+\uses{def:proper_triangulation}
+\leanok
+Множество ребер симплициального комплекса распадается в дизъюнктное объединение $\mathcal{E}(\mathcal{T}) = \mathcal{E}^{(3)} \sqcup \mathcal{E}^{(2)} \sqcup \mathcal{E}^{(1)}$, откуда всякая сумма по $\mathcal{E}(\mathcal{T})$ раскладывается в сумму по трем классам.
+\end{lemma}
+\begin{proof}
+\uses{def:proper_triangulation}
+\leanok
+Непосредственное разбиение конечного множества по значению функции классификации \texttt{edgeClass}.
+\end{proof}
+
+\begin{lemma}[Суммы двугранных углов вокруг ребер конусной триангуляции]
+\label{lem:angle_sums}
+\lean{HyperbolicSchlafli.EdgeNormalFrame, HyperbolicSchlafli.EdgeNormalFrame.exists_of_edge, HyperbolicSchlafli.EdgeNormalFrame.inc_sector_props, HyperbolicSchlafli.EdgeNormalFrame.carrier_iff_and_volume, HyperbolicSchlafli.EdgeNormalFrame.angSum_eq_of_faceSet, HyperbolicSchlafli.cone_angleSum_eq}
+\uses{lem:cone_combinatorics, lem:circle_measure, prop:to_std_pos}
+\leanok
+Для каждого ребра $e = \{u, v\}$ конусной триангуляции сумма внутренних двугранных углов инцидентных тетраэдров $\Sigma(e)$ равна $2\pi$ (если $e$ строго внутри $P^\circ$), $\pi$ (если $e$ лежит на единственной грани $F \in \mathcal{F}(P)$) или $\theta_e(P)$ (если $e \in \mathcal{E}(P)$).
+\end{lemma}
+\begin{proof}
+\uses{lem:cone_combinatorics, lem:circle_measure, prop:to_std_pos}
+\leanok
+Изометрия репера \texttt{EdgeNormalFrame} переводит ребро $e$ на вертикальную ось $Oz$. В малой горизонтальной окружности вокруг середины ребра пересечения с инцидентными тетраэдрами образуют секторы с дизъюнктными внутренностями; равенство их объединения пересечению с $P$ и Лемма~\ref{lem:circle_measure} дают требуемые значения меры.
+\end{proof}
+
+\begin{lemma}[Сохранение канонической конусной триангуляции вдоль деформации]
+\label{lem:local_stability}
+\lean{HyperbolicSchlafli.exists_smooth_cone_triangulation_family}
+\uses{def:convex_polyhedron, def:proper_triangulation, lem:angle_sums}
+\leanok
+Для гладкого семейства компактных выпуклых многогранников $\Phi$ с опорной вершиной $v_0$ существует гладкое семейство правильных конусных триангуляций фиксированного комбинаторного типа без дробления ребер $P$, с биекцией $\mathcal{E}^{(1)} \simeq \mathcal{E}(P)$, для которого $\Sigma(e, s) = 2\pi$ на $\mathcal{E}^{(3)}$, $\Sigma(e, s) = \pi$ на $\mathcal{E}^{(2)}$ и $\Sigma(e, s) = \theta_e(P(s))$ на $\mathcal{E}^{(1)}$.
+\end{lemma}
+\begin{proof}
+\uses{prop:triangulation_exists, lem:cone_combinatorics, lem:angle_sums}
+\leanok
+Комбинаторные биекции семейства $\Phi$ задают не зависящую от $t$ индексацию тетраэдров и ребер конусной триангуляции; геометрические свойства при каждом $s$ проверяются по Предложению~\ref{prop:triangulation_exists} и Лемме~\ref{lem:angle_sums}.
+\end{proof}
+
+% ============================================================
+\section{Сокращение внутренних ребер и формула Шлефли для многогранников}
+% ============================================================
+
+\begin{lemma}[Сокращение вкладов внутренних ребер]
+\label{lem:annihilation}
+\lean{HyperbolicSchlafli.TriangulatedFamily.hasDerivAt_angleSum, HyperbolicSchlafli.TriangulatedFamily.regroup_double_sum, HyperbolicSchlafli.TriangulatedFamily.cancel_internal_edges}
+\uses{lem:edge_partition, prop:termwise_diff}
+\leanok
+Если $\Sigma(e, \cdot) \equiv 2\pi$ на $\mathcal{E}^{(3)}$ и $\Sigma(e, \cdot) \equiv \pi$ на $\mathcal{E}^{(2)}$ в окрестности $t$, то двойная сумма по тетраэдрам сводится к сумме по внешним ребрам:
+\[
+\frac{1}{2}\sum_{k \in \iota}\sum_{e \in \mathcal{E}(T_k)} l_e(t)\,\frac{d\theta_e(T_k(t))}{dt} = \frac{1}{2}\sum_{e \in \mathcal{E}^{(1)}} l_e(t)\,\frac{d\Sigma(e, t)}{dt}.
+\]
+\end{lemma}
+\begin{proof}
+\uses{lem:edge_partition, lem:diff_vol_angles}
+\leanok
+Перестановка порядка суммирования и линейность производной приводят сумму к $\frac{1}{2}\sum_{e \in \mathcal{E}(\mathcal{T})} l_e(t)\,\frac{d\Sigma(e, t)}{dt}$; на классах $\mathcal{E}^{(3)}$ и $\mathcal{E}^{(2)}$ производные констант $2\pi$ и $\pi$ равны нулю.
+\end{proof}
+
+\begin{proposition}[Общая формула Шлефли для триангулированных семейств и дробление ребер]
+\label{prop:schlafli_general_triangulated}
+\lean{HyperbolicSchlafli.TriangulatedFamily.schlafli_triangulated_family, HyperbolicSchlafli.TriangulatedFamily.schlafli_subdivided_edges}
+\uses{prop:termwise_diff, lem:annihilation}
+\leanok
+Для любого (не обязательно выпуклого) гладкого семейства компактных многогранников с триангуляцией фиксированного типа выполняется $K \frac{dV}{dt} = \frac{1}{2}\sum_{e \in \mathcal{E}^{(1)}} l_e(t)\,\frac{d\Sigma(e, t)}{dt}$ (Замечание~3.5.2). Если внешние ребра триангуляции дробят ребра $P$ на отрезки с аддитивными длинами, суммирование по отрезкам сворачивается обратно в сумму по $\mathcal{E}(P)$ (Замечание~3.5.1).
+\end{proposition}
+\begin{proof}
+\uses{prop:termwise_diff, lem:annihilation}
+\leanok
+Первое утверждение есть композиция Предложения~\ref{prop:termwise_diff} и Леммы~\ref{lem:annihilation}; второе следует из группировки слагаемых по прообразам ребер $P$ и аддитивности длины вдоль разбиения ребра.
+\end{proof}
+
+\begin{theorem}[Дифференциальная формула Шлефли для выпуклого многогранника]
+\label{thm:schlafli_global}
+\lean{HyperbolicSchlafli.schlafli_convex_polyhedron}
+\uses{lem:local_stability, prop:schlafli_general_triangulated}
+\leanok
+Для любого гладкого однопараметрического семейства компактных выпуклых гиперболических многогранников $P(t) \subset \mathbb{R}^3_+$ кривизны $K < 0$, сохраняющего комбинаторный тип, выполняется формула Шлефли:
+\[
+K\,\frac{dV_K(P(t))}{dt} = \frac{1}{2} \sum_{e \in \mathcal{E}(P)} l_e(t)\,\frac{d\theta_e(P(t))}{dt}.
+\]
+\end{theorem}
+\begin{proof}
+\uses{lem:local_stability, prop:schlafli_general_triangulated}
+\leanok
+Применяется Предложение~\ref{prop:schlafli_general_triangulated} к каноническому семейству конусных триангуляций из Леммы~\ref{lem:local_stability}, а сумма по $\mathcal{E}^{(1)}$ переписывается по биекции $\mathcal{E}^{(1)} \simeq \mathcal{E}(P)$.
+\end{proof}
+
+\chapter{Связь с матрицей Грама и вывод формулы Сфорца}
+
+% ============================================================
+\section{Матрица Грама, тождество Якоби и метрико-угловые соотношения}
+% ============================================================
+
+\begin{definition}[Матрица Грама $G(T)$ и присоединенная матрица $H$]
+\label{def:gram_matrix}
+\lean{HyperbolicSchlafli.angleGramMatrix, HyperbolicSchlafli.tetraGramMatrix, HyperbolicSchlafli.cofactorMat}
+\uses{def:tetra_space}
+\leanok
+Определим угловую матрицу Грама $G(A, B, C, D, E, F)$ с единицами на диагонали и внедиагональными элементами $-\cos\alpha_{ij}$, геометрическую матрицу Грама $G(T)_{ij} := \langle e_i, e_j \rangle_{3,1}$ внешних единичных нормалей граней тетраэдра $T \in \mathcal{U}$, а также присоединенную матрицу алгебраических дополнений $H := \operatorname{adj}(G) = \langle c_{ij} \rangle$.
+\end{definition}
+
+\begin{lemma}[Свойства матрицы Грама и масштабирование по кривизне $K < 0$]
+\label{lem:gram_basic}
+\lean{HyperbolicSchlafli.angleGramMatrix_transpose, HyperbolicSchlafli.tetraGramMatrix_transpose, HyperbolicSchlafli.tetraGramMatrix_diag, HyperbolicSchlafli.oppFaceNormal_inner_bounds, HyperbolicSchlafli.tetraGramMatrix_eq_angleGramMatrix, HyperbolicSchlafli.edgeLength_mul_sqrt_neg_K, HyperbolicSchlafli.tetraVolume_mul_pow_sqrt_neg_K}
+\uses{def:gram_matrix, lem:open_space}
+\leanok
+Для любого $T \in \mathcal{U}$ матрица $G(T)$ симметрична с единицами на диагонали, $|\langle e_i, e_j \rangle_{3,1}| \le 1$, и $G(T)$ совпадает с угловой матрицей $G(A, B, C, D, E, F)$ при отождествлении углов с ребрами $T$. При переходе к кривизне $K < 0$ выполняются соотношения $l_{ij}(K)\sqrt{-K} = l_{ij}(-1)$ и $(-K)^{3/2} V_K(T) = V_{-1}(T)$.
+\end{lemma}
+\begin{proof}
+\uses{def:gram_matrix, lem:open_space}
+\leanok
+Оценка $|\langle e_i, e_j \rangle_{3,1}| \le 1$ вытекает из положительной определенности формы Минковского на ортогональном дополнении к времениподобной вершине $T_k \in \mathcal{H}^3$; масштабирование следует непосредственно из определений \texttt{edgeLength} и \texttt{tetraVolume}.
+\end{proof}
+
+\begin{theorem}[Длины ребер и знаки миноров матрицы Грама]
+\label{thm:krasnov_gram_lengths}
+\lean{HyperbolicSchlafli.neg_minkowskiInner_toHyperboloid_ge_one, HyperbolicSchlafli.tetraGramMatrix_det_neg, HyperbolicSchlafli.tetraGramMatrix_cofactor_pos, HyperbolicSchlafli.tetraGramMatrix_cosh_edgeLength, HyperbolicSchlafli.tetraGramMatrix_edgeLength_eq_arcosh, HyperbolicSchlafli.gram_lengths_theorem}
+\uses{lem:gram_basic, lem:hyperboloid_dist}
+\leanok
+Для любого компактного невырожденного тетраэдра $T \in \mathcal{U}$ при кривизне $K < 0$ выполняются:
+\begin{enumerate}
+    \item $\det G(T) < 0$;
+    \item $c_{ij} > 0$ для всех $i, j$ (в частности $c_{ii} > 0$);
+    \item $\cosh(l_{ij}\sqrt{-K}) = \dfrac{c_{ij}}{\sqrt{c_{ii} c_{jj}}}$ и $l_{ij} = \dfrac{1}{\sqrt{-K}}\operatorname{arch}\!\left(\dfrac{c_{ij}}{\sqrt{c_{ii} c_{jj}}}\right)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\uses{lem:gram_basic, lem:open_space}
+\leanok
+Из соотношения двойственности $E J V^T = -D$ ($D = \operatorname{diag}(d_i)$, $d_i > 0$) между матрицами нормалей $E$ и вершин $V$ выводится $G = E J E^T$ (откуда $\det G = -(\det E)^2 < 0$) и $G \cdot (D^{-1} G_V D^{-1}) = I$, где $(G_V)_{ij} = \langle \Psi(T_i), \Psi(T_j) \rangle_{3,1}$. Отсюда $c_{ij} = \frac{-\det G}{d_i d_j}(-\langle \Psi(T_i), \Psi(T_j) \rangle_{3,1}) > 0$, что немедленно дает формулу для $\cosh(l_{ij}\sqrt{-K})$.
+\end{proof}
+
+\begin{theorem}[Тождество Якоби для дополнительных миноров]
+\label{thm:jacobi}
+\lean{HyperbolicSchlafli.jacobi_identity_mul, HyperbolicSchlafli.jacobi_identity, HyperbolicSchlafli.jacobi_4x4_minor_23, HyperbolicSchlafli.jacobi_gram_34}
+\uses{def:gram_matrix}
+\leanok
+Для любой матрицы $M$ порядка $n$ с $\det M \neq 0$ и разбиения индексов $I \sqcup I^c$ ($|I| \ge 1$) выполняется $\det(\operatorname{adj} M|_I) = (\det M)^{|I|-1} \det(M|_{I^c})$. В частности, для матрицы Грама $G(\alpha, B, C, D, E, F)$ полиномиально (в том числе при $\det G = 0$) выполняется тождество
+\[
+c_{33} c_{44} - c_{34}^2 = \det G \cdot \sin^2 \alpha.
+\]
+\end{theorem}
+\begin{proof}
+\uses{def:gram_matrix}
+\leanok
+Общее тождество доказывается взятием определителя блочно-треугольного произведения $B \cdot X$ с использованием $M \cdot \operatorname{adj}(M) = (\det M) I$. Полиномиальная $4\times 4$-специализация проверяется прямым алгебраическим раскрытием миноров.
+\end{proof}
+
+% ============================================================
+\section{Словарь между координатами Сабитова и матрицей Грама}
+% ============================================================
+
+\begin{definition}[Стандартная позиция с разметкой вершин матрицы Грама]
+\label{def:std_gram_tetra}
+\lean{HyperbolicSchlafli.oppFaceNormal_eq_of_props, HyperbolicSchlafli.StdParams.gramTetra, HyperbolicSchlafli.StdParams.a0Coord, HyperbolicSchlafli.StdParams.b0Coord, HyperbolicSchlafli.StdParams.R0Coord, HyperbolicSchlafli.StdParams.a1Coord, HyperbolicSchlafli.StdParams.b1Coord, HyperbolicSchlafli.StdParams.R1Coord, HyperbolicSchlafli.StdParams.d3Coord, HyperbolicSchlafli.StdParams.gramTetra_mem_tetraSpace}
+\uses{def:std_pos, def:gram_matrix}
+\leanok
+По параметрам стандартной позиции задается упорядочение вершин $(V_1, V_2, V_3, V_4) = (A_2, A_3, A_0, A_1)$ (\texttt{StdParams.gramTetra}) $\in \mathcal{U}$, при котором вертикальное ребро $A_0 A_1 = V_3 V_4$ соответствует углу $A$, а грань $F_1 \subset S_1$ --- единственной грани, зависящей от $q$.
+\end{definition}
+
+\begin{proposition}[Элементы матрицы Грама в координатах стандартной позиции]
+\label{prop:gram_in_sabitov}
+\lean{HyperbolicSchlafli.StdParams.oppFaceNormal_gramTetra_0, HyperbolicSchlafli.StdParams.oppFaceNormal_gramTetra_1, HyperbolicSchlafli.StdParams.oppFaceNormal_gramTetra_2, HyperbolicSchlafli.StdParams.oppFaceNormal_gramTetra_3, HyperbolicSchlafli.StdParams.gram_cosines_in_sabitov}
+\uses{def:std_gram_tetra, lem:gram_basic}
+\leanok
+Косинусы всех шести внутренних двугранных углов тетраэдра \texttt{P.gramTetra} явно выражаются через $(x_3, y_3)$ и параметры полусфер $(a_0, b_0, R_0, a_1, b_1, R_1)$:
+\[
+\cos A = \frac{x_3}{d_3},\quad \cos B = \frac{a_1 y_3 - b_1 x_3}{R_1 d_3},\quad \cos C = \frac{b_1}{R_1},\quad
+\cos D = \frac{R_0^2 + R_1^2 - d^2}{2 R_0 R_1},\quad \cos E = -\frac{b_0}{R_0},\quad \cos F = \frac{b_0 x_3 - a_0 y_3}{R_0 d_3}.
+\]
+\end{proposition}
+\begin{proof}
+\uses{def:std_gram_tetra, lem:gram_basic}
+\leanok
+Четыре внешние единичные нормали граней явно идентифицируются критерием единственности \texttt{oppFaceNormal\_eq\_of\_props}, после чего вычисляются их попарные скалярные произведения Минковского.
+\end{proof}
+
+\begin{proposition}[Выражение параметра $q$ через алгебраические дополнения и $\det G$]
+\label{prop:q_in_gram}
+\lean{HyperbolicSchlafli.StdParams.q_cosh_eq_gram_cofactor, HyperbolicSchlafli.StdParams.q_eq_gram_explicit}
+\uses{def:std_gram_tetra, thm:krasnov_gram_lengths, thm:jacobi}
+\leanok
+Для тетраэдра в стандартной позиции с матрицей Грама $G$ и определителем $\Delta = \det G$ выполняются тождества
+\[
+\frac{1 + q^2}{2q} = \frac{c_{34}}{\sqrt{c_{33} c_{44}}}, \qquad
+q = \frac{c_{34} - \sqrt{-\Delta}\,\sin A}{\sqrt{c_{33} c_{44}}}.
+\]
+\end{proposition}
+\begin{proof}
+\uses{thm:krasnov_gram_lengths, thm:jacobi}
+\leanok
+Первое равенство следует из Теоремы~\ref{thm:krasnov_gram_lengths} для вертикального ребра $V_3 V_4$ с длиной $\ln(1/q)$. Второе получается разрешением квадратного уравнения при $q \in (0, 1)$ с помощью тождества Якоби (Теорема~\ref{thm:jacobi}).
+\end{proof}
+
+% ============================================================
+\section{Детерминантная формула Шлефли и формула Сфорца}
+% ============================================================
+
+\begin{lemma}[Детерминантная запись формулы Шлефли и логарифмическая длина ребра]
+\label{lem:schlafli_gram_and_log}
+\lean{HyperbolicSchlafli.schlafli_gram_form, HyperbolicSchlafli.sforza_log_args_pos, HyperbolicSchlafli.edgeLength_eq_log_gram, HyperbolicSchlafli.sforzaIntegrand}
+\uses{thm:schlafli_tetrahedron, thm:krasnov_gram_lengths, thm:jacobi}
+\leanok
+Вдоль гладкого семейства $T(t) \in \mathcal{U}$ выполняется чисто угловая форма формулы Шлефли
+\[
+\frac{d V_K}{dt} = -\frac{1}{2(\sqrt{-K})^3} \sum_{i < j} \operatorname{arch}\!\left(\frac{c_{ij}}{\sqrt{c_{ii} c_{jj}}}\right) \frac{d\theta_{ij}}{dt}.
+\]
+Кроме того, $c_{34} \pm \sqrt{-\Delta}\,\sin A > 0$ и длина ребра $V_3 V_4$ выражается логарифмически:
+\[
+l_{34} = \frac{1}{2\sqrt{-K}} \ln \frac{c_{34} + \sqrt{-\Delta}\,\sin A}{c_{34} - \sqrt{-\Delta}\,\sin A}.
+\]
+\end{lemma}
+\begin{proof}
+\uses{thm:schlafli_tetrahedron, thm:krasnov_gram_lengths, thm:jacobi}
+\leanok
+Первое утверждение получается подстановкой Теоремы~\ref{thm:krasnov_gram_lengths} в Теорему~\ref{thm:schlafli_tetrahedron}. Второе выводится из $\cosh(l_{34}\sqrt{-K}) = c_{34}/\sqrt{c_{33}c_{44}}$, тождества Якоби (Теорема~\ref{thm:jacobi}) и отношения $\exp(l_{34}\sqrt{-K}) / \exp(-l_{34}\sqrt{-K})$.
+\end{proof}
+
+\begin{theorem}[Формула Сфорца для объема гиперболического тетраэдра]
+\label{thm:sforza}
+\lean{HyperbolicSchlafli.sforza_formula}
+\uses{lem:schlafli_gram_and_log}
+\leanok
+Пусть $T(\alpha) \in \mathcal{U}$ --- гладкая однопараметрическая деформация компактного гиперболического тетраэдра, вдоль которой изменяется только угол $\alpha$ при ребре $V_3 V_4$ (при фиксированных $B, C, D, E, F$) до граничного решения $\det G(A_0) = 0$ с $c_{34}(A_0) > 0$ и $\lim_{\alpha \to A_0} V_K(T(\alpha)) = 0$. Тогда при любой кривизне $K < 0$
+\[
+V_K(T(A)) = \frac{1}{4(\sqrt{-K})^3} \int_{A_0}^{A} \ln \frac{c_{34}(\alpha) - \sqrt{-\det G(\alpha)}\,\sin \alpha}{c_{34}(\alpha) + \sqrt{-\det G(\alpha)}\,\sin \alpha}\, d\alpha.
+\]
+\end{theorem}
+\begin{proof}
+\uses{lem:schlafli_gram_and_log, lem:diff_vol_angles}
+\leanok
+Вдоль деформации $T(\alpha)$ производные пяти постоянных углов равны нулю, и по Теореме~\ref{thm:schlafli_tetrahedron} и Лемме~\ref{lem:schlafli_gram_and_log} имеем $\frac{d}{d\alpha} V_K(T(\alpha)) = \frac{1}{4(\sqrt{-K})^3}\ln\frac{c_{34} - \sqrt{-\Delta}\sin\alpha}{c_{34} + \sqrt{-\Delta}\sin\alpha}$. Интегрирование по основной теореме анализа от $A_0$ до $A$ (с учетом $V_K(T(\alpha)) \to 0$) дает формулу Сфорца.
+\end{proof}
+
+% ============================================================
+\section{Частный случай правильного гиперболического тетраэдра}
+% ============================================================
+
+\begin{lemma}[Матрица Грама и область реализуемости правильного тетраэдра]
+\label{lem:regular_gram_realizable}
+\lean{HyperbolicSchlafli.regularGramMatrix, HyperbolicSchlafli.regularGramMatrix_det, HyperbolicSchlafli.regularGramMatrix_cofactor_diag, HyperbolicSchlafli.regularGramMatrix_cofactor_offdiag, HyperbolicSchlafli.regularGramMatrix_realizable_iff}
+\uses{def:gram_matrix}
+\leanok
+Для матрицы Грама $G(\alpha)$ правильного тетраэдра со всеми углами $\alpha$ справедливы $\det G(\alpha) = (1 - 3\cos\alpha)(1 + \cos\alpha)^3$, $c_{ii} = (1 - 2\cos\alpha)(1 + \cos\alpha)^2$ и $c_{ij} = \cos\alpha\,(1 + \cos\alpha)^2$ ($i \neq j$). Условия $\det G(\alpha) < 0$ и $c_{ij} > 0$ ($\forall i, j$) равносильны неравенствам $\frac{1}{3} < \cos\alpha < \frac{1}{2}$.
+\end{lemma}
+\begin{proof}
+\uses{def:gram_matrix}
+\leanok
+Вычисляется прямым раскрытием $4\times 4$-определителя и его миноров с последующим анализом знаков множителей.
+\end{proof}
+
+\begin{definition}[Явная конструкция правильного тетраэдра в модели Клейна]
+\label{def:regular_tetra_klein}
+\lean{HyperbolicSchlafli.regSign, HyperbolicSchlafli.regularKleinRadius, HyperbolicSchlafli.regularKleinVert, HyperbolicSchlafli.regularTetra, HyperbolicSchlafli.regularTetra_mem_tetraSpace, HyperbolicSchlafli.edgeDihedralAngle_regularTetra, HyperbolicSchlafli.edgeLength_regularTetra}
+\uses{lem:regular_gram_realizable, lem:klein_tetra_convex, thm:krasnov_gram_lengths}
+\leanok
+При $\frac{1}{3} < \cos\alpha < \frac{1}{2}$ вершины $\frac{r(\alpha)}{\sqrt{3}}(\pm 1, \pm 1, \pm 1)$ четной четности знаков с $r(\alpha) := \sqrt{\frac{3(3\cos\alpha - 1)}{1 + \cos\alpha}} \in (0, 1)$ задают через $\Phi^{-1}$ невырожденный правильный тетраэдр $T_{\mathrm{reg}}(\alpha) \in \mathcal{U}$, у которого все шесть двугранных углов равны $\alpha$, а все шесть длин ребер равны $\frac{1}{\sqrt{-K}}\operatorname{arch}\!\left(\frac{\cos\alpha}{1 - 2\cos\alpha}\right)$.
+\end{definition}
+
+\begin{proposition}[Объем правильного гиперболического тетраэдра]
+\label{prop:regular_tetrahedron}
+\lean{HyperbolicSchlafli.regularTetra_volume_eq}
+\uses{def:regular_tetra_klein, thm:schlafli_tetrahedron}
+\leanok
+Для любого $A \in (0, \pi)$ с $\frac{1}{3} < \cos A < \frac{1}{2}$ и кривизны $K < 0$ объем правильного гиперболического тетраэдра $T_{\mathrm{reg}}(A)$ равен
+\[
+V_K\big(T_{\mathrm{reg}}(A)\big) = -\frac{3}{(\sqrt{-K})^3} \int_{\arccos \frac{1}{3}}^{A} \operatorname{arch}\!\left(\frac{\cos\alpha}{1 - 2\cos\alpha}\right) d\alpha.
+\]
+\end{proposition}
+\begin{proof}
+\uses{def:regular_tetra_klein, thm:schlafli_tetrahedron, lem:diff_vol_angles}
+\leanok
+Вдоль гладкого семейства $T_{\mathrm{reg}}(\alpha)$ формула Шлефли (Теорема~\ref{thm:schlafli_tetrahedron}) дает $\frac{d}{d\alpha} V_K(T_{\mathrm{reg}}(\alpha)) = -\frac{3}{(\sqrt{-K})^3}\operatorname{arch}\frac{\cos\alpha}{1 - 2\cos\alpha}$. При $\alpha \to \arccos\frac{1}{3}$ радиус $r(\alpha) \to 0$, и тетраэдр стягивается в точку $(0, 0, 1) \in \mathbb{R}^3_+$ с объемом $O(r(\alpha)^2) \to 0$; интегрирование на отрезке $[A, \arccos\frac{1}{3}]$ завершает доказательство.
+\end{proof}

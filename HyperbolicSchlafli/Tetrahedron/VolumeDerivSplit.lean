@@ -3,9 +3,22 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.CubeParam
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+module
+
+public import HyperbolicSchlafli.Tetrahedron.CubeParam
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Tetrahedron.HemisphereParams
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.Tetrahedron.StandardPosition
+public import HyperbolicSchlafli.Model.Isometries
+public import HyperbolicSchlafli.MathlibAux
+public import HyperbolicSchlafli.Model.Hyperplanes
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
 # VolumeDerivSplit
@@ -15,17 +28,14 @@ via the Leibniz rule (using a uniform positive lower bound on `D₁`), splitting
 and reduction of `I₁`, `I₂` to contour integrals over the three edges of `∂Ω⁺` (Lemma 2.3.1).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set MeasureTheory SingularStokes intervalIntegral
 open scoped Topology
 
 namespace HyperbolicSchlafli
-
-private lemma hasFDerivAt_eq_of'' {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : E → F} {f' g' : E →L[ℝ] F} {x : E}
-    (h : HasFDerivAt f f' x) (hfun : f = g) (hder : f' = g') : HasFDerivAt g g' x := by
-  subst hfun; subst hder; exact h
 
 private lemma setIntegral_unitCube_one (f : ℝ → ℝ) :
     (∫ t in unitCube 1, f (t 0)) = ∫ s in (0 : ℝ)..1, f s := by
@@ -53,16 +63,6 @@ private lemma intervalIntegral_scale_unit {c : ℝ} (hc : 0 < c) (g : ℝ → �
   · simp only [mul_zero, mul_one, smul_eq_mul]
     rw [mul_comm _ c, ← mul_assoc, mul_inv_cancel₀ hc0, one_mul]
   · exact hc0
-
-private lemma hasFDerivAt_div_real2 {f g : (Fin 2 → ℝ) → ℝ} {f' g' : (Fin 2 → ℝ) →L[ℝ] ℝ}
-    {x : Fin 2 → ℝ} (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) (hx : g x ≠ 0) :
-    HasFDerivAt (fun y => f y / g y)
-      ((g x)⁻¹ • f' - (f x / g x ^ 2) • g') x := by
-  have hinv : HasFDerivAt (fun y => (g y)⁻¹) ((-(g x ^ 2)⁻¹) • g') x :=
-    (hasDerivAt_inv hx).comp_hasFDerivAt x hg
-  refine hasFDerivAt_eq_of'' (hf.mul hinv) ?_ ?_
-  · funext y; simp [div_eq_mul_inv]
-  · ext v; simp; field_simp [hx]; ring
 
 private lemma faceInclusion_fin2_0 (b : Bool) (r : Fin 1 → ℝ) :
     faceInclusion (0 : Fin 2) b r = ![faceVal b, r 0] := by
@@ -113,13 +113,23 @@ def D1AtQ (P : StdParams) (q' : ℝ) (u : Fin 2 → ℝ) : ℝ :=
   let r1sq := a1q ^ 2 + b1q ^ 2 + q' ^ 2
   r1sq - ((u 0 - a1q) ^ 2 + (u 1 - b1q) ^ 2)
 
+theorem a1_eq_poly (P : StdParams) : P.a1 = P.aConst + P.alphaConst * P.q ^ 2 := by
+  unfold a1 aConst alphaConst
+  field_simp [ne_of_gt P.hx₂]
+  ring
+
+theorem b1_eq_poly (P : StdParams) : P.b1 = P.bConst + P.betaConst * P.q ^ 2 := by
+  unfold b1 bConst betaConst
+  field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
+  ring
+
 private lemma D1AtQ_eq_withQ (P : StdParams) {q' : ℝ} (h0 : 0 < q') (h1 : q' < 1)
     (u : Fin 2 → ℝ) :
     P.D1AtQ q' u = (P.withQ q' h0 h1).D1 u := by
-  have ha : (P.withQ q' h0 h1).a1 = P.aConst + P.alphaConst * q' ^ 2 := by
-    unfold withQ a1 aConst alphaConst; field_simp [ne_of_gt P.hx₂]; ring
-  have hb : (P.withQ q' h0 h1).b1 = P.bConst + P.betaConst * q' ^ 2 := by
-    unfold withQ b1 bConst betaConst; field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]; ring
+  have ha : (P.withQ q' h0 h1).a1 = P.aConst + P.alphaConst * q' ^ 2 :=
+    (P.withQ q' h0 h1).a1_eq_poly
+  have hb : (P.withQ q' h0 h1).b1 = P.bConst + P.betaConst * q' ^ 2 :=
+    (P.withQ q' h0 h1).b1_eq_poly
   unfold D1AtQ D1 R1Sq
   rw [ha, hb]
   rfl
@@ -169,7 +179,9 @@ def I2Double (P : StdParams) (K : ℝ) : ℝ :=
       (4 * P.alphaConst * P.q * (u 0 - P.a1) + 4 * P.betaConst * P.q * (u 1 - P.b1)) /
         P.D1 u ^ 2
 
-/-- Дифференцирование объема по параметру q под знаком интеграла: ∂V/∂q = I₁ + I₂. -/
+/-- Eq. (2.13): differentiation of tetrahedron volume under the integral sign, `∂V/∂q = I₁ + I₂`.
+
+Формула (2.13): дифференцирование объема по `q` под знаком интеграла: `∂V/∂q = I₁ + I₂`. -/
 theorem hasDerivAt_tetraVolume_q (P : StdParams) {K : ℝ} (hK : K < 0) :
     HasDerivAt (fun q' => tetraVolume K (P.toTetraAtQ q')) (P.I1Double K + P.I2Double K) P.q := by
   rcases P.exists_uniform_D1_pos with ⟨δ, ε, hδ, hε, hlo, hhi, hbound_D1⟩
@@ -178,20 +190,25 @@ theorem hasDerivAt_tetraVolume_q (P : StdParams) {K : ℝ} (hK : K < 0) :
   let F : ℝ → (Fin 2 → ℝ) → ℝ := fun q' u => (P.D1AtQ q' u)⁻¹
   let F' : ℝ → (Fin 2 → ℝ) → ℝ := fun q' u =>
     -(2 * q' * (1 + 2 * P.alphaConst * u 0 + 2 * P.betaConst * u 1)) / (P.D1AtQ q' u) ^ 2
-  have hcont_D1AtQ (q' : ℝ) : Continuous (P.D1AtQ q') := by
-    have heq : P.D1AtQ q' = fun u =>
-        (1 + 2 * P.alphaConst * u 0 + 2 * P.betaConst * u 1) * q' ^ 2 +
-          (2 * P.aConst * u 0 + 2 * P.bConst * u 1 - u 0 ^ 2 - u 1 ^ 2) :=
-      funext (P.D1AtQ_linear_in_qsq q')
+  have hD1_cont2 : Continuous (fun p : ℝ × (Fin 2 → ℝ) => P.D1AtQ p.1 p.2) := by
+    have heq : (fun p : ℝ × (Fin 2 → ℝ) => P.D1AtQ p.1 p.2) = fun p =>
+        (1 + 2 * P.alphaConst * p.2 0 + 2 * P.betaConst * p.2 1) * p.1 ^ 2 +
+          (2 * P.aConst * p.2 0 + 2 * P.bConst * p.2 1 - p.2 0 ^ 2 - p.2 1 ^ 2) :=
+      funext fun p => P.D1AtQ_linear_in_qsq p.1 p.2
     rw [heq]
-    exact ((continuous_const.add (continuous_const.mul (continuous_apply 0))).add
-      (continuous_const.mul (continuous_apply 1))).mul continuous_const |>.add
-      ((((continuous_const.mul (continuous_apply 0)).add
-        (continuous_const.mul (continuous_apply 1))).sub ((continuous_apply 0).pow 2)).sub
-        ((continuous_apply 1).pow 2))
+    have hu0 : Continuous (fun p : ℝ × (Fin 2 → ℝ) => p.2 0) :=
+      (continuous_apply 0).comp continuous_snd
+    have hu1 : Continuous (fun p : ℝ × (Fin 2 → ℝ) => p.2 1) :=
+      (continuous_apply 1).comp continuous_snd
+    exact (((continuous_const.add (continuous_const.mul hu0)).add
+      (continuous_const.mul hu1)).mul (continuous_fst.pow 2)).add
+      ((((continuous_const.mul hu0).add (continuous_const.mul hu1)).sub (hu0.pow 2)).sub
+        (hu1.pow 2))
+  let W : Set (ℝ × (Fin 2 → ℝ)) := Icc (P.q - δ) (P.q + δ) ×ˢ P.omegaTriangle
+  have hW_comp : IsCompact W := isCompact_Icc.prod P.isCompact_omegaTriangle
   have hF_contOn (q' : ℝ) (hq' : q' ∈ Icc (P.q - δ) (P.q + δ)) :
       ContinuousOn (F q') P.omegaTriangle :=
-    (hcont_D1AtQ q').continuousOn.inv₀ fun u hu =>
+    (hD1_cont2.comp (continuous_const.prodMk continuous_id)).continuousOn.inv₀ fun u hu =>
       ne_of_gt (lt_of_lt_of_le hε (hbound_D1 q' hq' u hu))
   have hF_meas : ∀ᶠ q' in 𝓝 P.q,
       AEStronglyMeasurable (F q') (volume.restrict P.omegaTriangle) := by
@@ -200,65 +217,25 @@ theorem hasDerivAt_tetraVolume_q (P : StdParams) {K : ℝ} (hK : K < 0) :
       P.isCompact_omegaTriangle.measurableSet
   have hF_int : Integrable (F P.q) (volume.restrict P.omegaTriangle) :=
     (hF_contOn P.q ⟨by linarith, by linarith⟩).integrableOn_compact P.isCompact_omegaTriangle
-  have hF'_meas : AEStronglyMeasurable (F' P.q) (volume.restrict P.omegaTriangle) := by
-    have hcont : ContinuousOn (F' P.q) P.omegaTriangle := by
-      refine ContinuousOn.div ?_ ((hcont_D1AtQ P.q).continuousOn.pow 2) ?_
-      · exact (continuous_const.mul ((continuous_const.add
-          (continuous_const.mul (continuous_apply 0))).add
-          (continuous_const.mul (continuous_apply 1)))).neg.continuousOn
-      · intro u hu
-        exact pow_ne_zero 2
-          (ne_of_gt (lt_of_lt_of_le hε (hbound_D1 P.q ⟨by linarith, by linarith⟩ u hu)))
-    exact hcont.aestronglyMeasurable P.isCompact_omegaTriangle.measurableSet
-  let C : ℝ := |P.x₂| + |P.x₃| + |P.y₃|
-  have hC_nn : 0 ≤ C := by positivity
-  let M : ℝ := 2 * (1 + 2 * |P.alphaConst| * C + 2 * |P.betaConst| * C) / ε ^ 2
-  have h_bound : ∀ᵐ u ∂(volume.restrict P.omegaTriangle), ∀ q' ∈ s, ‖F' q' u‖ ≤ M := by
-    refine ae_restrict_of_forall_mem P.isCompact_omegaTriangle.measurableSet fun u hu q' hq' => ?_
-    have hq'_icc : q' ∈ Icc (P.q - δ) (P.q + δ) := Ioo_subset_Icc_self hq'
-    have hD_ge : ε ≤ P.D1AtQ q' u := hbound_D1 q' hq'_icc u hu
-    have hq'_pos : 0 < q' := lt_of_lt_of_le hlo hq'_icc.1
-    have hq'_lt1 : q' < 1 := lt_of_le_of_lt hq'_icc.2 hhi
-    rcases hu with ⟨t₁, t₂, ht₁, ht₂, hsum, rfl⟩
-    have ht₁_le : t₁ ≤ 1 := by linarith
-    have ht₂_le : t₂ ≤ 1 := by linarith
-    have hu0 : |t₁ * P.x₂ + t₂ * P.x₃| ≤ C := by
-      calc |t₁ * P.x₂ + t₂ * P.x₃|
-        _ ≤ |t₁ * P.x₂| + |t₂ * P.x₃| := abs_add_le _ _
-        _ = t₁ * |P.x₂| + t₂ * |P.x₃| := by
-            rw [abs_mul, abs_mul, abs_of_nonneg ht₁, abs_of_nonneg ht₂]
-        _ ≤ 1 * |P.x₂| + 1 * |P.x₃| := by
-            nlinarith [abs_nonneg P.x₂, abs_nonneg P.x₃]
-        _ ≤ C := by simp only [C]; linarith [abs_nonneg P.y₃]
-    have hu1 : |t₂ * P.y₃| ≤ C := by
-      calc |t₂ * P.y₃| = t₂ * |P.y₃| := by rw [abs_mul, abs_of_nonneg ht₂]
-        _ ≤ 1 * |P.y₃| := by nlinarith [abs_nonneg P.y₃]
-        _ ≤ C := by simp only [C]; linarith [abs_nonneg P.x₂, abs_nonneg P.x₃]
-    have hnum_le :
-        |-(2 * q' * (1 + 2 * P.alphaConst * (t₁ * P.x₂ + t₂ * P.x₃) +
-          2 * P.betaConst * (t₂ * P.y₃)))| ≤
-          2 * (1 + 2 * |P.alphaConst| * C + 2 * |P.betaConst| * C) := by
-      rw [abs_neg, abs_mul, abs_mul, abs_of_pos (two_pos : (0 : ℝ) < 2), abs_of_pos hq'_pos]
-      have hfac : |1 + 2 * P.alphaConst * (t₁ * P.x₂ + t₂ * P.x₃) +
-          2 * P.betaConst * (t₂ * P.y₃)| ≤
-          1 + 2 * |P.alphaConst| * C + 2 * |P.betaConst| * C := by
-        calc |1 + 2 * P.alphaConst * (t₁ * P.x₂ + t₂ * P.x₃) + 2 * P.betaConst * (t₂ * P.y₃)|
-          _ ≤ |1 + 2 * P.alphaConst * (t₁ * P.x₂ + t₂ * P.x₃)| +
-              |2 * P.betaConst * (t₂ * P.y₃)| := abs_add_le _ _
-          _ ≤ (|1| + |2 * P.alphaConst * (t₁ * P.x₂ + t₂ * P.x₃)|) +
-              |2 * P.betaConst * (t₂ * P.y₃)| := by
-              linarith [abs_add_le (1 : ℝ) (2 * P.alphaConst * (t₁ * P.x₂ + t₂ * P.x₃))]
-          _ = 1 + 2 * |P.alphaConst| * |t₁ * P.x₂ + t₂ * P.x₃| +
-              2 * |P.betaConst| * |t₂ * P.y₃| := by
-              simp only [abs_one, abs_mul, abs_of_pos (two_pos : (0 : ℝ) < 2)]
-          _ ≤ 1 + 2 * |P.alphaConst| * C + 2 * |P.betaConst| * C := by
-              nlinarith [abs_nonneg P.alphaConst, abs_nonneg P.betaConst]
-      have hnn : 0 ≤ 1 + 2 * |P.alphaConst| * C + 2 * |P.betaConst| * C := by positivity
-      nlinarith
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos (sq_pos_of_pos (lt_of_lt_of_le hε hD_ge))]
-    have hden_le : ε ^ 2 ≤ (P.D1AtQ q' ![t₁ * P.x₂ + t₂ * P.x₃, t₂ * P.y₃]) ^ 2 :=
-      pow_le_pow_left₀ (le_of_lt hε) hD_ge 2
-    exact div_le_div₀ (by positivity) hnum_le (sq_pos_of_pos hε) hden_le
+  have hF'_cont2 : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => F' p.1 p.2) W := by
+    have hu0 : Continuous (fun p : ℝ × (Fin 2 → ℝ) => p.2 0) :=
+      (continuous_apply 0).comp continuous_snd
+    have hu1 : Continuous (fun p : ℝ × (Fin 2 → ℝ) => p.2 1) :=
+      (continuous_apply 1).comp continuous_snd
+    refine ContinuousOn.div ?_ (hD1_cont2.continuousOn.pow 2) ?_
+    · exact (((continuous_const.mul continuous_fst).mul
+        ((continuous_const.add (continuous_const.mul hu0)).add
+          (continuous_const.mul hu1))).neg).continuousOn
+    · intro p hp
+      exact pow_ne_zero 2 (ne_of_gt (lt_of_lt_of_le hε (hbound_D1 p.1 hp.1 p.2 hp.2)))
+  have hF'_meas : AEStronglyMeasurable (F' P.q) (volume.restrict P.omegaTriangle) :=
+    (hF'_cont2.comp (continuous_const.prodMk continuous_id).continuousOn
+      fun u hu => ⟨⟨by linarith, by linarith⟩, hu⟩).aestronglyMeasurable
+      P.isCompact_omegaTriangle.measurableSet
+  rcases hW_comp.exists_bound_of_continuousOn hF'_cont2 with ⟨M, hM⟩
+  have h_bound : ∀ᵐ u ∂(volume.restrict P.omegaTriangle), ∀ q' ∈ s, ‖F' q' u‖ ≤ M :=
+    ae_restrict_of_forall_mem P.isCompact_omegaTriangle.measurableSet fun u hu q' hq' =>
+      hM (q', u) ⟨Ioo_subset_Icc_self hq', hu⟩
   have hbound_int : Integrable (fun _ : Fin 2 → ℝ => M) (volume.restrict P.omegaTriangle) :=
     integrableOn_const P.isCompact_omegaTriangle.measure_lt_top.ne
   have h_diff : ∀ᵐ u ∂(volume.restrict P.omegaTriangle),
@@ -294,11 +271,7 @@ theorem hasDerivAt_tetraVolume_q (P : StdParams) {K : ℝ} (hK : K < 0) :
         2 * P.q * (1 + 2 * P.alphaConst * u 0 + 2 * P.betaConst * u 1) =
           P.R1SqDeriv + (4 * P.alphaConst * P.q * (u 0 - P.a1) +
             4 * P.betaConst * P.q * (u 1 - P.b1)) := by
-      have ha : P.a1 = P.aConst + P.alphaConst * P.q ^ 2 := by
-        unfold a1 aConst alphaConst; field_simp [ne_of_gt P.hx₂]; ring
-      have hb : P.b1 = P.bConst + P.betaConst * P.q ^ 2 := by
-        unfold b1 bConst betaConst; field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]; ring
-      rw [ha, hb]
+      rw [P.a1_eq_poly, P.b1_eq_poly]
       unfold R1SqDeriv
       ring
     have hint1 : IntegrableOn (fun u => P.R1SqDeriv * (P.D1 u ^ 2)⁻¹) P.omegaTriangle volume := by
@@ -577,7 +550,7 @@ private lemma hasFDerivAt_D1 (P : StdParams) (u : Fin 2 → ℝ) :
   have h0 := ((p0.hasFDerivAt (x := u)).sub (hasFDerivAt_const P.a1 u)).pow 2
   have h1 := ((p1.hasFDerivAt (x := u)).sub (hasFDerivAt_const P.b1 u)).pow 2
   have h := (hasFDerivAt_const P.R1Sq u).sub (h0.add h1)
-  refine hasFDerivAt_eq_of'' h ?_ ?_
+  refine hasFDerivAt_eq_of h ?_ ?_
   · funext v; simp [D1, p0, p1]
   · ext v; simp [p0, p1]; ring
 
@@ -598,14 +571,16 @@ private lemma ratio_seg2 (P : StdParams) :
   field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃, hq]
   ring
 
-private lemma seg2_line_eq' (P : StdParams) (y : ℝ) :
+lemma seg2_line_eq (P : StdParams) (y : ℝ) :
     2 * P.deltaA * (P.seg2X y - P.a1) + 2 * P.deltaB * (y - P.b1) =
       P.R0Sq - P.R1Sq - P.dSq := by
   unfold seg2X R0Sq R1Sq dSq deltaA deltaB a0 b0 a1 b1
   field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
   ring
 
-/-- Лемма 2.3.1 (часть 1): сведение I₁ к сумме трех контурных интегралов по ∂Ω⁺. -/
+/-- Lemma 2.3.1, Eq. (2.16): reduction of `I₁` to three contour integrals over `∂Ω⁺`.
+
+Лемма 2.3.1, формула (2.16): сведение `I₁` к сумме трех контурных интегралов по `∂Ω⁺`. -/
 theorem I1Double_eq_edges (P : StdParams) {K : ℝ} (_hK : K < 0) :
     P.I1Double K = P.I1Edge1 K + P.I1Edge2 K + P.I1Edge3 K := by
   have hR1sq_pos : 0 < P.R1Sq := by unfold R1Sq; have hq := P.hq0; positivity
@@ -633,15 +608,15 @@ theorem I1Double_eq_edges (P : StdParams) {K : ℝ} (_hK : K < 0) :
     have hDu : P.D1 u ≠ 0 := ne_of_gt (P.D1_pos_on_omega hu)
     have hden_u : 2 * P.R1Sq * P.D1 u ≠ 0 := mul_ne_zero (mul_ne_zero two_ne_zero hR1sq) hDu
     have hdQ : HasFDerivAt Qf _ u :=
-      hasFDerivAt_eq_of''
-        (hasFDerivAt_div_real2
+      hasFDerivAt_eq_of
+        (hasFDerivAt_div_real
           (((ContinuousLinearMap.proj (0 : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ).hasFDerivAt (x := u)).sub
             (hasFDerivAt_const P.a1 u))
           ((P.hasFDerivAt_D1 u).const_mul (2 * P.R1Sq)) hden_u)
         rfl rfl
     have hdP : HasFDerivAt Pf _ u :=
-      hasFDerivAt_eq_of''
-        (hasFDerivAt_div_real2
+      hasFDerivAt_eq_of
+        (hasFDerivAt_div_real
           ((((ContinuousLinearMap.proj (1 : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ).hasFDerivAt (x := u)).sub
             (hasFDerivAt_const P.b1 u)).neg)
           ((P.hasFDerivAt_D1 u).const_mul (2 * P.R1Sq)) hden_u)
@@ -668,7 +643,7 @@ theorem I1Double_eq_edges (P : StdParams) {K : ℝ} (_hK : K < 0) :
     refine intervalIntegral.integral_congr fun y _ => ?_
     simp only [Pf, Qf, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [P.ratio_seg2]
-    have hline := P.seg2_line_eq' y
+    have hline := P.seg2_line_eq y
     calc -(y - P.b1) / (2 * P.R1Sq * P.D1 ![P.seg2X y, y]) * (-P.deltaB / P.deltaA) +
           (P.seg2X y - P.a1) / (2 * P.R1Sq * P.D1 ![P.seg2X y, y])
       _ = (2 * P.deltaA * (P.seg2X y - P.a1) + 2 * P.deltaB * (y - P.b1)) /
@@ -694,7 +669,9 @@ theorem I1Double_eq_edges (P : StdParams) {K : ℝ} (_hK : K < 0) :
   rw [hgreen]
   ring
 
-/-- Лемма 2.3.1 (часть 2): сведение I₂ к сумме трех контурных интегралов по ∂Ω⁺. -/
+/-- Lemma 2.3.1, Eq. (2.17): reduction of `I₂` to three contour integrals over `∂Ω⁺`.
+
+Лемма 2.3.1, формула (2.17): сведение `I₂` к сумме трех контурных интегралов по `∂Ω⁺`. -/
 theorem I2Double_eq_edges (P : StdParams) {K : ℝ} (_hK : K < 0) :
     P.I2Double K = P.I2Edge1 K + P.I2Edge2 K + P.I2Edge3 K := by
   have ha : P.deltaA ≠ 0 := ne_of_gt P.deltaA_pos
@@ -715,9 +692,9 @@ theorem I2Double_eq_edges (P : StdParams) {K : ℝ} (_hK : K < 0) :
           P.D1 u ^ 2 := by
     refine setIntegral_congr_fun P.isCompact_omegaTriangle.measurableSet fun u hu => ?_
     have hDu : P.D1 u ≠ 0 := ne_of_gt (P.D1_pos_on_omega hu)
-    have hdQ := hasFDerivAt_div_real2 (hasFDerivAt_const (2 * P.alphaConst * P.q) u)
+    have hdQ := hasFDerivAt_div_real (hasFDerivAt_const (2 * P.alphaConst * P.q) u)
       (P.hasFDerivAt_D1 u) hDu
-    have hdP := hasFDerivAt_div_real2 (hasFDerivAt_const (-(2 * P.betaConst * P.q)) u)
+    have hdP := hasFDerivAt_div_real (hasFDerivAt_const (-(2 * P.betaConst * P.q)) u)
       (P.hasFDerivAt_D1 u) hDu
     rw [hdQ.fderiv, hdP.fderiv]
     simp only [sub_apply, smul_apply, zero_apply, add_apply,

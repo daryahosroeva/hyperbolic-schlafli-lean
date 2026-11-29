@@ -3,7 +3,15 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.EdgeIntersection
+module
+
+public import HyperbolicSchlafli.Tetrahedron.EdgeIntersection
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Tetrahedron.StandardPosition
+public import HyperbolicSchlafli.Tetrahedron.VolumeDerivSplit
+public import HyperbolicSchlafli.Tetrahedron.HemisphereParams
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Tetrahedron.EdgeVertical
 
 /-!
 # PartialQ
@@ -12,6 +20,8 @@ Constancy of the three dihedral angles `θ₀₁`, `θ₀₂`, `θ₀₃` incide
 of `q`, and the partial derivative Schläfli identity `K · ∂V/∂q = (1/2) ∑ lᵢⱼ · ∂θᵢⱼ/∂q`
 in standard position (Proposition 2.4.1).
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -36,7 +46,9 @@ theorem sum_tetraEdges (f : Fin 4 × Fin 4 → ℝ) :
 
 namespace StdParams
 
-/-- Двугранный угол θ₀₁ при ребре A₀A₁ не зависит от параметра q. -/
+/-- Proposition 2.4.1: constancy of dihedral angle `θ₀₁` along edge `A₀A₁` as `q` varies.
+
+Предложение 2.4.1: двугранный угол `θ₀₁` при ребре `A₀A₁` не зависит от параметра `q`. -/
 theorem hasDerivAt_theta01_q (P : StdParams) :
     HasDerivAt (fun q' => edgeDihedralAngle 0 1 (P.toTetraAtQ q')) 0 P.q := by
   refine (hasDerivAt_const P.q (edgeDihedralAngle 0 1 P.toTetra)).congr_of_eventuallyEq ?_
@@ -49,7 +61,9 @@ theorem hasDerivAt_theta01_q (P : StdParams) :
   rw [P'.oppFaceNormal_std_2, P'.oppFaceNormal_std_3, P.oppFaceNormal_std_2, P.oppFaceNormal_std_3]
   rfl
 
-/-- Двугранный угол θ₀₂ при ребре A₀A₂ не зависит от параметра q. -/
+/-- Proposition 2.4.1: constancy of dihedral angle `θ₀₂` along edge `A₀A₂` as `q` varies.
+
+Предложение 2.4.1: двугранный угол `θ₀₂` при ребре `A₀A₂` не зависит от параметра `q`. -/
 theorem hasDerivAt_theta02_q (P : StdParams) :
     HasDerivAt (fun q' => edgeDihedralAngle 0 2 (P.toTetraAtQ q')) 0 P.q := by
   refine (hasDerivAt_const P.q (edgeDihedralAngle 0 2 P.toTetra)).congr_of_eventuallyEq ?_
@@ -62,7 +76,9 @@ theorem hasDerivAt_theta02_q (P : StdParams) :
   rw [P'.oppFaceNormal_std_1, P'.oppFaceNormal_std_3, P.oppFaceNormal_std_1, P.oppFaceNormal_std_3]
   rfl
 
-/-- Двугранный угол θ₀₃ при ребре A₀A₃ не зависит от параметра q. -/
+/-- Proposition 2.4.1: constancy of dihedral angle `θ₀₃` along edge `A₀A₃` as `q` varies.
+
+Предложение 2.4.1: двугранный угол `θ₀₃` при ребре `A₀A₃` не зависит от параметра `q`. -/
 theorem hasDerivAt_theta03_q (P : StdParams) :
     HasDerivAt (fun q' => edgeDihedralAngle 0 3 (P.toTetraAtQ q')) 0 P.q := by
   refine (hasDerivAt_const P.q (edgeDihedralAngle 0 3 P.toTetra)).congr_of_eventuallyEq ?_
@@ -75,8 +91,9 @@ theorem hasDerivAt_theta03_q (P : StdParams) :
   rw [P'.oppFaceNormal_std_1, P'.oppFaceNormal_std_2, P.oppFaceNormal_std_1, P.oppFaceNormal_std_2]
   rfl
 
-/-- Предложение 2.4.1: формула Шлефли для частной производной объема по параметру q
-в стандартной позиции. -/
+/-- Proposition 2.4.1, Eq. (2.33): Schläfli identity for `∂V/∂q` in standard position.
+
+Предложение 2.4.1, формула (2.33): формула Шлефли для частной производной `∂V/∂q`. -/
 theorem partial_q_schlafli (P : StdParams) {K : ℝ} (hK : K < 0) :
     K * deriv (fun q' => tetraVolume K (P.toTetraAtQ q')) P.q =
       (1 / 2) * ∑ e ∈ tetraEdges,

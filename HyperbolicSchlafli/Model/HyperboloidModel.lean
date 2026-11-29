@@ -3,7 +3,10 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Model.UpperHalfSpace
+module
+
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.MathlibAux
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Matrix.Basic
 
@@ -14,36 +17,92 @@ Minkowski space `𝔼^{3,1}` (with 0-indexed timelike coordinate `v 0`), upper s
 of the hyperboloid `ℋ³`, explicit bijection `Ψ : ℝ³₊ ≃ ℋ³`, and closed-form hyperbolic distance.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set
 
 namespace HyperbolicSchlafli
 
-/-- Диагональная матрица метрики Минковского J = diag(-1, 1, 1, 1). -/
+/-- Section 4.1: diagonal Minkowski metric matrix `J = diag(-1, 1, 1, 1)` on `𝔼^{3,1}`.
+
+Раздел 4.1: диагональная матрица метрики Минковского `J = diag(-1, 1, 1, 1)`. -/
 def minkowskiMat : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.diagonal ![-1, 1, 1, 1]
 
-/-- Псевдоевклидово скалярное произведение в 𝔼^{3,1}: ⟨u, v⟩ = -u₀v₀ + u₁v₁ + u₂v₂ + u₃v₃. -/
+/-- Section 4.1: Minkowski inner product `⟨u, v⟩ = -u₀v₀ + u₁v₁ + u₂v₂ + u₃v₃` on `𝔼^{3,1}`.
+
+Раздел 4.1: псевдоевклидово скалярное произведение в `𝔼^{3,1}`. -/
 def minkowskiInner (u v : Fin 4 → ℝ) : ℝ :=
   -u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3
 
-/-- Верхняя полость гиперболоида ℋ³ = {v ∈ 𝔼^{3,1} | ⟨v, v⟩ = -1, v₀ > 0}. -/
+/-- Section 4.1: upper sheet of the hyperboloid `ℋ³ = {v ∈ 𝔼^{3,1} | ⟨v, v⟩ = -1, v₀ > 0}`.
+
+Раздел 4.1: верхняя полость гиперболоида `ℋ³ = {v ∈ 𝔼^{3,1} | ⟨v, v⟩ = -1, v₀ > 0}`. -/
 def hyperboloidSet : Set (Fin 4 → ℝ) :=
   {v | minkowskiInner v v = -1 ∧ 0 < v 0}
+
+/-! ### Алгебраические свойства скалярного произведения Минковского -/
+
+lemma minkowskiMat_transpose : minkowskiMat.transpose = minkowskiMat := by
+  ext i j; fin_cases i <;> fin_cases j <;> rfl
+
+lemma minkowskiMat_mul_self : minkowskiMat * minkowskiMat = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [minkowskiMat, Matrix.mul_apply, Fin.sum_univ_four]
+
+lemma minkowskiMat_det : minkowskiMat.det = -1 := by
+  simp [minkowskiMat, Matrix.det_diagonal, Fin.prod_univ_four]
+
+lemma minkowskiInner_comm (u v : Fin 4 → ℝ) :
+    minkowskiInner u v = minkowskiInner v u := by
+  unfold minkowskiInner; ring
+
+lemma minkowskiInner_add_left (u v w : Fin 4 → ℝ) :
+    minkowskiInner (u + v) w = minkowskiInner u w + minkowskiInner v w := by
+  simp only [minkowskiInner, Pi.add_apply]; ring
+
+lemma minkowskiInner_add_right (u v w : Fin 4 → ℝ) :
+    minkowskiInner u (v + w) = minkowskiInner u v + minkowskiInner u w := by
+  simp only [minkowskiInner, Pi.add_apply]; ring
+
+lemma minkowskiInner_neg_left (u v : Fin 4 → ℝ) :
+    minkowskiInner (-u) v = -minkowskiInner u v := by
+  simp only [minkowskiInner, Pi.neg_apply]; ring
+
+lemma minkowskiInner_neg_right (u v : Fin 4 → ℝ) :
+    minkowskiInner u (-v) = -minkowskiInner u v := by
+  simp only [minkowskiInner, Pi.neg_apply]; ring
+
+lemma minkowskiInner_smul_left (c : ℝ) (u v : Fin 4 → ℝ) :
+    minkowskiInner (c • u) v = c * minkowskiInner u v := by
+  simp only [minkowskiInner, Pi.smul_apply, smul_eq_mul]; ring
+
+lemma minkowskiInner_smul_right (c : ℝ) (u v : Fin 4 → ℝ) :
+    minkowskiInner u (c • v) = c * minkowskiInner u v := by
+  simp only [minkowskiInner, Pi.smul_apply, smul_eq_mul]; ring
+
+lemma minkowskiInner_eq_dotProduct (u v : Fin 4 → ℝ) :
+    minkowskiInner u v = dotProduct u (minkowskiMat.mulVec v) := by
+  simp only [minkowskiInner, dotProduct, Matrix.mulVec_diagonal, minkowskiMat, Fin.sum_univ_four]
+  simp
 
 /-- Точка в векторной модели гиперболоида ℋ³. -/
 abbrev Hyperboloid3 :=
   {v : Fin 4 → ℝ // v ∈ hyperboloidSet}
 
-/-- Явное отображение Ψ : ℝ³₊ → 𝔼^{3,1} из модели Пуанкаре в модель гиперболоида. -/
+/-- Section 4.1: explicit bijection `Ψ : ℝ³₊ → ℋ³` from the Poincaré to the hyperboloid model.
+
+Раздел 4.1: явное отображение `Ψ : ℝ³₊ → ℋ³` из модели Пуанкаре в модель гиперболоида. -/
 def toHyperboloidFun (p : Fin 3 → ℝ) : Fin 4 → ℝ :=
   ![(p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 + 1) / (2 * p 2),
     p 0 / p 2,
     p 1 / p 2,
     (p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 - 1) / (2 * p 2)]
 
-/-- Обратное отображение Ψ⁻¹ : ℋ³ → ℝ³₊. -/
+/-- Section 4.1: inverse map `Ψ⁻¹ : ℋ³ → ℝ³₊` from the hyperboloid to the Poincaré model.
+
+Раздел 4.1: обратное отображение `Ψ⁻¹ : ℋ³ → ℝ³₊`. -/
 def ofHyperboloidFun (v : Fin 4 → ℝ) : Fin 3 → ℝ :=
   ![v 1 / (v 0 - v 3), v 2 / (v 0 - v 3), 1 / (v 0 - v 3)]
 
@@ -106,7 +165,9 @@ def toHyperboloid (p : H3) : Hyperboloid3 :=
 def ofHyperboloid (v : Hyperboloid3) : H3 :=
   ⟨ofHyperboloidFun v.1, ofHyperboloidFun_mem v.2⟩
 
-/-- Левое обращение: Ψ⁻¹(Ψ(p)) = p. -/
+/-- Section 4.1: left inverse identity `Ψ⁻¹(Ψ(p)) = p` on `ℝ³₊`.
+
+Раздел 4.1: левое обращение `Ψ⁻¹(Ψ(p)) = p` на `ℝ³₊`. -/
 theorem ofHyperboloid_toHyperboloid (p : H3) : ofHyperboloid (toHyperboloid p) = p := by
   have hz : p.1 2 ≠ 0 := ne_of_gt p.2
   ext i
@@ -126,7 +187,9 @@ theorem ofHyperboloid_toHyperboloid (p : H3) : ofHyperboloid (toHyperboloid p) =
     field_simp [hz]
     ring
 
-/-- Правое обращение: Ψ(Ψ⁻¹(v)) = v. -/
+/-- Section 4.1: right inverse identity `Ψ(Ψ⁻¹(v)) = v` on `ℋ³`.
+
+Раздел 4.1: правое обращение `Ψ(Ψ⁻¹(v)) = v` на `ℋ³`. -/
 theorem toHyperboloid_ofHyperboloid (v : Hyperboloid3) : toHyperboloid (ofHyperboloid v) = v := by
   have hsub : v.1 0 - v.1 3 ≠ 0 := ne_of_gt (sub_pos_of_mem_hyperboloid v.2)
   have hsq : v.1 1 ^ 2 + v.1 2 ^ 2 = v.1 0 ^ 2 - v.1 3 ^ 2 - 1 := by
@@ -152,41 +215,13 @@ theorem toHyperboloid_ofHyperboloid (v : Hyperboloid3) : toHyperboloid (ofHyperb
     field_simp [hsub]
     linear_combination hsq
 
-/-- Ареакосинус arch(x) = ln(x + √(x² - 1)) для x ≥ 1. -/
-def arcosh (x : ℝ) : ℝ :=
-  Real.log (x + Real.sqrt (x ^ 2 - 1))
-
-/-- Тождество ch(arch(x)) = x при x ≥ 1. -/
-theorem cosh_arcosh {x : ℝ} (hx : 1 ≤ x) : Real.cosh (arcosh x) = x := by
-  unfold arcosh
-  set s := Real.sqrt (x ^ 2 - 1)
-  have hnonneg : 0 ≤ x ^ 2 - 1 := by nlinarith
-  have hs2 : s ^ 2 = x ^ 2 - 1 := Real.sq_sqrt hnonneg
-  have hpos : 0 < x + s := by linarith [Real.sqrt_nonneg (x ^ 2 - 1)]
-  have hmul : (x + s) * (x - s) = 1 := by linear_combination -hs2
-  have hinv : (x + s)⁻¹ = x - s := by
-    calc (x + s)⁻¹ = (x + s)⁻¹ * ((x + s) * (x - s)) := by rw [hmul, mul_one]
-      _ = ((x + s)⁻¹ * (x + s)) * (x - s) := by rw [mul_assoc]
-      _ = x - s := by rw [inv_mul_cancel₀ (ne_of_gt hpos), one_mul]
-  rw [Real.cosh_eq, Real.exp_neg, Real.exp_log hpos, hinv]
-  ring
-
-/-- Тождество arch(ch(t)) = t при t ≥ 0. -/
-theorem arcosh_cosh {t : ℝ} (ht : 0 ≤ t) : arcosh (Real.cosh t) = t := by
-  unfold arcosh
-  have hsq : Real.cosh t ^ 2 - 1 = Real.sinh t ^ 2 := by
-    linarith [Real.cosh_sq_sub_sinh_sq t]
-  have hsinh : 0 ≤ Real.sinh t := by
-    rw [Real.sinh_eq]
-    have hle : Real.exp (-t) ≤ Real.exp t := Real.exp_le_exp.mpr (by linarith)
-    linarith
-  rw [hsq, Real.sqrt_sq hsinh, Real.cosh_add_sinh, Real.log_exp]
-
 /-- Гиперболическое расстояние в нормировке кривизны K = -1. -/
 def hypDist (p q : H3) : ℝ :=
   arcosh (-minkowskiInner (toHyperboloid p).1 (toHyperboloid q).1)
 
-/-- Гиперболическое расстояние в метрике кривизны K < 0. -/
+/-- Section 1.1: hyperbolic distance `d_K(p, q)` in the metric of curvature `K < 0`.
+
+Раздел 1.1: гиперболическое расстояние `d_K(p, q)` в метрике кривизны `K < 0`. -/
 def hypDistK (K : ℝ) (p q : H3) : ℝ :=
   hypDist p q / Real.sqrt (-K)
 
@@ -201,7 +236,9 @@ theorem neg_minkowskiInner_toHyperboloid (p q : H3) :
   field_simp [hp, hq]
   ring
 
-/-- Формула гиперболического косинуса расстояния: ch(d(p, q)) = -⟨Ψ(p), Ψ(q)⟩. -/
+/-- Section 4.1: hyperbolic cosine of distance, `cosh(d(p, q)) = -⟨Ψ(p), Ψ(q)⟩`.
+
+Раздел 4.1: формула гиперболического косинуса расстояния `ch(d(p, q)) = -⟨Ψ(p), Ψ(q)⟩`. -/
 theorem cosh_hypDist (p q : H3) :
     Real.cosh (hypDist p q) = -minkowskiInner (toHyperboloid p).1 (toHyperboloid q).1 := by
   rw [hypDist, cosh_arcosh]
@@ -212,7 +249,9 @@ theorem cosh_hypDist (p q : H3) :
     positivity
   linarith
 
-/-- Расстояние вдоль вертикальной геодезической в ℝ³₊: l = ln(z₂ / z₁) / √(-K). -/
+/-- Section 1.1: distance along a vertical geodesic in `ℝ³₊`, `l = ln(z₂ / z₁) / √(-K)`.
+
+Раздел 1.1: расстояние вдоль вертикальной геодезической в `ℝ³₊`: `l = ln(z₂/z₁) / √(-K)`. -/
 theorem hypDistK_vertical {K : ℝ} (_hK : K < 0)
     (x y z₁ z₂ : ℝ) (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) (hle : z₁ ≤ z₂) :
     hypDistK K (H3.mk' x y z₁ hz₁) (H3.mk' x y z₂ hz₂) =

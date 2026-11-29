@@ -3,7 +3,13 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.StandardPosition
+module
+
+public import HyperbolicSchlafli.Tetrahedron.StandardPosition
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Model.Hyperplanes
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Model.UpperHalfSpace
 
 /-!
 # HemisphereParams
@@ -13,86 +19,13 @@ hemispherical faces `S₀, S₁`, the projection triangle `Ω = O A'₂ A'₃`, 
 (Lemma 2.2.1), and explicit identification of all four outward face normals in standard position.
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set
 
 namespace HyperbolicSchlafli
-
-private lemma minkowskiMat_mul_self'' : minkowskiMat * minkowskiMat = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [minkowskiMat, Matrix.mul_apply, Fin.sum_univ_four]
-
-private lemma minkowskiInner_comm' (u v : Fin 4 → ℝ) :
-    minkowskiInner u v = minkowskiInner v u := by
-  unfold minkowskiInner; ring
-
-private lemma minkowskiInner_smul_left' (c : ℝ) (u v : Fin 4 → ℝ) :
-    minkowskiInner (c • u) v = c * minkowskiInner u v := by
-  simp only [minkowskiInner, Pi.smul_apply, smul_eq_mul]; ring
-
-private lemma minkowskiInner_smul_right' (c : ℝ) (u v : Fin 4 → ℝ) :
-    minkowskiInner u (c • v) = c * minkowskiInner u v := by
-  simp only [minkowskiInner, Pi.smul_apply, smul_eq_mul]; ring
-
-private lemma minkowskiInner_eq_dotProduct'' (u v : Fin 4 → ℝ) :
-    minkowskiInner u v = dotProduct u (minkowskiMat.mulVec v) := by
-  simp only [minkowskiInner, dotProduct, Matrix.mulVec_diagonal, minkowskiMat, Fin.sum_univ_four]
-  simp
-
-/-- Единственность внешней единичной нормали грани тетраэдра: любая `H : HyperbolicPlane`,
-проходящая через 3 вершины `m ≠ k` и имеющая строго отрицательное скалярное произведение
-с вершиной `k`, совпадает с `oppFaceNormal T k`. -/
-theorem oppFaceNormal_eq_of_plane {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
-    (k : Fin 4) (H : HyperbolicPlane)
-    (horth : ∀ m : Fin 4, m ≠ k → minkowskiInner H.normal (toHyperboloidFun (T m)) = 0)
-    (hneg : minkowskiInner H.normal (toHyperboloidFun (T k)) < 0) :
-    oppFaceNormal T k = H.normal := by
-  set c := minkowskiInner H.normal (toHyperboloidFun (T k))
-  let u : Fin 4 → ℝ := minkowskiMat.mulVec H.normal
-  have hmul : (hyperboloidVertMat T).mulVec u = c • Pi.single k 1 := by
-    ext m
-    have hm : (hyperboloidVertMat T).mulVec u m =
-        minkowskiInner H.normal (toHyperboloidFun (T m)) := by
-      rw [minkowskiInner_comm', minkowskiInner_eq_dotProduct'']
-      rfl
-    rw [hm]
-    by_cases hmk : m = k
-    · subst hmk; simp [c]
-    · simp [horth m hmk, hmk]
-  have hunit : IsUnit (hyperboloidVertMat T).det :=
-    isUnit_iff_ne_zero.mpr (hyperboloidVertMat_det_ne_zero hT)
-  have hu : u = c • (fun r => (hyperboloidVertMat T)⁻¹ r k) := by
-    calc u = ((hyperboloidVertMat T)⁻¹ * hyperboloidVertMat T).mulVec u := by
-          rw [Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
-      _ = (hyperboloidVertMat T)⁻¹.mulVec ((hyperboloidVertMat T).mulVec u) :=
-          (Matrix.mulVec_mulVec _ _ _).symm
-      _ = c • (hyperboloidVertMat T)⁻¹.mulVec (Pi.single k 1) := by
-          rw [hmul, Matrix.mulVec_smul]
-      _ = c • (fun r => (hyperboloidVertMat T)⁻¹ r k) := by
-          congr 1; ext r; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-  have hH : H.normal = c • rawOppNormal T k := by
-    calc H.normal = (minkowskiMat * minkowskiMat).mulVec H.normal := by
-          rw [minkowskiMat_mul_self'', Matrix.one_mulVec]
-      _ = minkowskiMat.mulVec u := (Matrix.mulVec_mulVec _ _ _).symm
-      _ = c • rawOppNormal T k := by rw [hu, Matrix.mulVec_smul]; rfl
-  have hnorm := H.norm_eq
-  rw [hH, minkowskiInner_smul_left', minkowskiInner_smul_right', ← mul_assoc, ← sq] at hnorm
-  have hc_neg : c < 0 := hneg
-  have hpos_raw : 0 < minkowskiInner (rawOppNormal T k) (rawOppNormal T k) := by
-    have hc2 : 0 < c ^ 2 := sq_pos_of_neg hc_neg
-    nlinarith
-  have hsq : (-c) ^ 2 = (minkowskiInner (rawOppNormal T k) (rawOppNormal T k))⁻¹ := by
-    have hne : minkowskiInner (rawOppNormal T k) (rawOppNormal T k) ≠ 0 := ne_of_gt hpos_raw
-    field_simp [hne]
-    nlinarith
-  have hc_eq : c = -(Real.sqrt (minkowskiInner (rawOppNormal T k) (rawOppNormal T k)))⁻¹ := by
-    have h1 : -c = Real.sqrt (minkowskiInner (rawOppNormal T k) (rawOppNormal T k))⁻¹ := by
-      rw [← Real.sqrt_sq (by linarith : 0 ≤ -c), hsq]
-    rw [Real.sqrt_inv] at h1
-    linarith
-  rw [hH, hc_eq]
-  rfl
 
 private lemma hemisphere_minkowskiInner (a b R : ℝ) (hR : 0 < R)
     {p : Fin 3 → ℝ} (hp : p 2 ≠ 0) :
@@ -209,31 +142,31 @@ def z1 (P : StdParams) (u : Fin 2 → ℝ) : ℝ := Real.sqrt (P.D1 u)
 def omegaTriangle (P : StdParams) : Set (Fin 2 → ℝ) :=
   {u | ∃ t₁ t₂ : ℝ, 0 ≤ t₁ ∧ 0 ≤ t₂ ∧ t₁ + t₂ ≤ 1 ∧ u = ![t₁ * P.x₂ + t₂ * P.x₃, t₂ * P.y₃]}
 
-private lemma D0_zero (P : StdParams) : P.D0 ![0, 0] = 1 := by
+lemma D0_zero (P : StdParams) : P.D0 ![0, 0] = 1 := by
   unfold D0 R0Sq; simp
 
-private lemma D0_v2 (P : StdParams) : P.D0 ![P.x₂, 0] = P.z₂ ^ 2 := by
+lemma D0_v2 (P : StdParams) : P.D0 ![P.x₂, 0] = P.z₂ ^ 2 := by
   unfold D0 R0Sq a0
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   field_simp [ne_of_gt P.hx₂]
   ring
 
-private lemma D0_v3 (P : StdParams) : P.D0 ![P.x₃, P.y₃] = P.z₃ ^ 2 := by
+lemma D0_v3 (P : StdParams) : P.D0 ![P.x₃, P.y₃] = P.z₃ ^ 2 := by
   unfold D0 R0Sq a0 b0
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
   ring
 
-private lemma D1_zero (P : StdParams) : P.D1 ![0, 0] = P.q ^ 2 := by
+lemma D1_zero (P : StdParams) : P.D1 ![0, 0] = P.q ^ 2 := by
   unfold D1 R1Sq; simp
 
-private lemma D1_v2 (P : StdParams) : P.D1 ![P.x₂, 0] = P.z₂ ^ 2 := by
+lemma D1_v2 (P : StdParams) : P.D1 ![P.x₂, 0] = P.z₂ ^ 2 := by
   unfold D1 R1Sq a1
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   field_simp [ne_of_gt P.hx₂]
   ring
 
-private lemma D1_v3 (P : StdParams) : P.D1 ![P.x₃, P.y₃] = P.z₃ ^ 2 := by
+lemma D1_v3 (P : StdParams) : P.D1 ![P.x₃, P.y₃] = P.z₃ ^ 2 := by
   unfold D1 R1Sq a1 b1
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
@@ -269,7 +202,9 @@ private lemma quad_concave_ge_min (a b r2 x₂ x₃ y₃ t₁ t₂ : ℝ)
     nlinarith
   linarith
 
-/-- Лемма 2.2.1 (часть 1, S₀): D₀(x, y) ≥ min(1, z₂², z₃²) > 0 на треугольнике Ω. -/
+/-- Lemma 2.2.1 (part 1, `S₀`): strict lower bound `D₀(x, y) ≥ min(1, z₂², z₃²) > 0` on `Ω`.
+
+Лемма 2.2.1 (часть 1, `S₀`): `D₀(x, y) ≥ min(1, z₂², z₃²) > 0` на треугольнике `Ω`. -/
 theorem D0_ge_min (P : StdParams) {u : Fin 2 → ℝ} (hu : u ∈ P.omegaTriangle) :
     min 1 (min (P.z₂ ^ 2) (P.z₃ ^ 2)) ≤ P.D0 u := by
   rcases hu with ⟨t₁, t₂, ht₁, ht₂, hsum, rfl⟩
@@ -281,7 +216,9 @@ theorem D0_ge_min (P : StdParams) {u : Fin 2 → ℝ} (hu : u ∈ P.omegaTriangl
   rw [h0, h2, h3] at h
   exact h
 
-/-- Лемма 2.2.1 (часть 1, S₁): D₁(x, y) ≥ min(q², z₂², z₃²) > 0 на треугольнике Ω. -/
+/-- Lemma 2.2.1 (part 1, `S₁`): strict lower bound `D₁(x, y) ≥ min(q², z₂², z₃²) > 0` on `Ω`.
+
+Лемма 2.2.1 (часть 1, `S₁`): `D₁(x, y) ≥ min(q², z₂², z₃²) > 0` на треугольнике `Ω`. -/
 theorem D1_ge_min (P : StdParams) {u : Fin 2 → ℝ} (hu : u ∈ P.omegaTriangle) :
     min (P.q ^ 2) (min (P.z₂ ^ 2) (P.z₃ ^ 2)) ≤ P.D1 u := by
   rcases hu with ⟨t₁, t₂, ht₁, ht₂, hsum, rfl⟩
@@ -305,7 +242,9 @@ theorem D1_pos_on_omega (P : StdParams) {u : Fin 2 → ℝ} (hu : u ∈ P.omegaT
     refine lt_min (sq_pos_of_pos P.hq0) (lt_min (sq_pos_of_pos P.hz₂) (sq_pos_of_pos P.hz₃))
   exact lt_of_lt_of_le hmin (P.D1_ge_min hu)
 
-/-- Аффинная формула разности квадратов аппликат: D₀ - D₁ = (1 - q²) - 2Δa·x - 2Δb·y. -/
+/-- Lemma 2.2.1, Eq. (2.5): affine identity `D₀ - D₁ = (1 - q²) - 2Δa·x - 2Δb·y`.
+
+Лемма 2.2.1, формула (2.5): аффинная формула `D₀ - D₁ = (1 - q²) - 2Δa·x - 2Δb·y`. -/
 theorem D0_sub_D1_eq (P : StdParams) (u : Fin 2 → ℝ) :
     P.D0 u - P.D1 u = (1 - P.q ^ 2) - 2 * P.deltaA * u 0 - 2 * P.deltaB * u 1 := by
   unfold D0 D1 R0Sq R1Sq deltaA deltaB
@@ -319,7 +258,9 @@ theorem D0_sub_D1_bary (P : StdParams) (t₁ t₂ : ℝ) :
   field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
   ring
 
-/-- Лемма 2.2.1 (часть 2): z₁(x, y) ≤ z₀(x, y) на всем замкнутом треугольнике Ω. -/
+/-- Lemma 2.2.1 (part 2): height inequality `z₁(x, y) ≤ z₀(x, y)` on the closed triangle `Ω`.
+
+Лемма 2.2.1 (часть 2): неравенство высот `z₁(x, y) ≤ z₀(x, y)` на треугольнике `Ω`. -/
 theorem z1_le_z0_on_omega (P : StdParams) {u : Fin 2 → ℝ} (hu : u ∈ P.omegaTriangle) :
     P.z1 u ≤ P.z0 u := by
   rcases hu with ⟨t₁, t₂, _, _, hsum, rfl⟩
@@ -329,7 +270,9 @@ theorem z1_le_z0_on_omega (P : StdParams) {u : Fin 2 → ℝ} (hu : u ∈ P.omeg
   have hnn : 0 ≤ (1 - P.q ^ 2) * (1 - t₁ - t₂) := mul_nonneg (le_of_lt hq) (by linarith)
   linarith
 
-/-- Лемма 2.2.1 (строгое неравенство): z₁(x, y) < z₀(x, y) на Ω вне отрезка A'₂ A'₃. -/
+/-- Lemma 2.2.1 (part 2, strict): `z₁(x, y) < z₀(x, y)` on `Ω` away from edge `A'₂ A'₃`.
+
+Лемма 2.2.1 (часть 2, строгое): `z₁(x, y) < z₀(x, y)` на `Ω` вне отрезка `A'₂ A'₃`. -/
 theorem z1_lt_z0_of_lt_one (P : StdParams) {t₁ t₂ : ℝ}
     (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) (hsum : t₁ + t₂ < 1) :
     P.z1 ![t₁ * P.x₂ + t₂ * P.x₃, t₂ * P.y₃] < P.z0 ![t₁ * P.x₂ + t₂ * P.x₃, t₂ * P.y₃] := by
@@ -373,9 +316,7 @@ theorem oppFaceNormal_std_0 (P : StdParams) :
           (toHyperboloidFun p) = (P.D1 ![p 0, p 1] - p 2 ^ 2) / (2 * P.R1 * p 2) := by
       change minkowskiInner (-((HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal))
         (toHyperboloidFun p) = _
-      rw [show -(HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal =
-        (-1 : ℝ) • (HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal by ext i; simp]
-      rw [minkowskiInner_smul_left', hemisphere_minkowskiInner _ _ _ P.R1_pos hp, P.R1_sq]
+      rw [minkowskiInner_neg_left, hemisphere_minkowskiInner _ _ _ P.R1_pos hp, P.R1_sq]
       unfold D1; simp; ring
     fin_cases m
     · exact absurd rfl hm
@@ -390,13 +331,10 @@ theorem oppFaceNormal_std_0 (P : StdParams) :
       rw [P.D1_v3, sub_self, zero_div]
   · change minkowskiInner (-((HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal))
       (toHyperboloidFun ![0, 0, 1]) < 0
-    rw [show -(HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal =
-      (-1 : ℝ) • (HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal by ext i; simp]
-    rw [minkowskiInner_smul_left', hemisphere_minkowskiInner _ _ _ P.R1_pos (by simp), P.R1_sq]
+    rw [minkowskiInner_neg_left, hemisphere_minkowskiInner _ _ _ P.R1_pos (by simp), P.R1_sq]
     have hnum : (0 - P.a1) ^ 2 + (0 - P.b1) ^ 2 + 1 ^ 2 - P.R1Sq = 1 - P.q ^ 2 := by
       unfold R1Sq; ring
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hnum, mul_one,
-      neg_one_mul]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hnum, mul_one]
     have hpos : 0 < (1 - P.q ^ 2) / (2 * P.R1) :=
       div_pos (by nlinarith [P.hq0, P.hq1]) (mul_pos two_pos P.R1_pos)
     linarith
@@ -479,9 +417,7 @@ theorem mem_tetraSet_std_iff (P : StdParams) (p : Fin 3 → ℝ) :
     rw [P.oppFaceNormal_std_0]
     change minkowskiInner (-((HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal))
       (toHyperboloidFun p) = _
-    rw [show -(HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal =
-      (-1 : ℝ) • (HyperbolicPlane.hemisphere P.a1 P.b1 P.R1 P.R1_pos).normal by ext i; simp]
-    rw [minkowskiInner_smul_left', hemisphere_minkowskiInner _ _ _ P.R1_pos hp, P.R1_sq]
+    rw [minkowskiInner_neg_left, hemisphere_minkowskiInner _ _ _ P.R1_pos hp, P.R1_sq]
     unfold D1; simp; ring
   have h1_eq (hp : p 2 ≠ 0) :
       minkowskiInner (oppFaceNormal P.toTetra 1) (toHyperboloidFun p) =

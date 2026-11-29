@@ -3,7 +3,16 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Tetrahedron.VolumeDerivSplit
+module
+
+public import HyperbolicSchlafli.Tetrahedron.VolumeDerivSplit
+public import HyperbolicSchlafli.Tetrahedron.HemisphereParams
+public import HyperbolicSchlafli.Tetrahedron.Space
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.Tetrahedron.StandardPosition
+public import HyperbolicSchlafli.MathlibAux
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Model.Hyperplanes
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -16,73 +25,14 @@ and contour integral contributions for the two edges `A₁A₂` and `A₁A₃` l
 faces `F₂` and `F₃` (Lemmas 2.3.2 and 2.3.3).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set MeasureTheory intervalIntegral
 open scoped Topology
 
 namespace HyperbolicSchlafli
-
-private lemma hasDerivAt_congr_deriv {f : ℝ → ℝ} {f' g' x : ℝ}
-    (h : HasDerivAt f f' x) (hd : f' = g') : HasDerivAt f g' x :=
-  hd ▸ h
-
-/-- Цепное правило для скалярных функций `ℝ → ℝ` напрямую через `slope` (без `NormedAlgebra`). -/
-theorem hasDerivAt_comp_real {f g : ℝ → ℝ} {f' g' x : ℝ}
-    (hg : HasDerivAt g g' x) (hf : HasDerivAt f f' (g x)) :
-    HasDerivAt (fun y => f (g y)) (f' * g') x := by
-  let q : ℝ → ℝ := fun z => if z = g x then f' else slope f (g x) z
-  have hq_within : Filter.Tendsto q (𝓝[≠] (g x)) (𝓝 f') := by
-    refine (hasDerivAt_iff_tendsto_slope.mp hf).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with z hz
-    simp [q, show z ≠ g x from hz]
-  have hq_nhds : Filter.Tendsto q (𝓝 (g x)) (𝓝 f') := by
-    rw [Metric.tendsto_nhds] at hq_within ⊢
-    intro ε hε
-    have h1 := hq_within ε hε
-    rw [eventually_nhdsWithin_iff] at h1
-    filter_upwards [h1] with z hz
-    by_cases hza : z = g x
-    · subst hza; simp [q, hε]
-    · exact hz hza
-  have hqg : Filter.Tendsto (fun y => q (g y)) (𝓝[≠] x) (𝓝 f') :=
-    (hq_nhds.comp hg.continuousAt).mono_left nhdsWithin_le_nhds
-  have hsg : Filter.Tendsto (slope g x) (𝓝[≠] x) (𝓝 g') :=
-    hasDerivAt_iff_tendsto_slope.mp hg
-  rw [hasDerivAt_iff_tendsto_slope]
-  refine (hqg.mul hsg).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  have hyx : y - x ≠ 0 := sub_ne_zero.mpr hy
-  by_cases hgy : g y = g x
-  · simp [q, slope_def_field, hgy]
-  · have hgy' : g y - g x ≠ 0 := sub_ne_zero.mpr hgy
-    simp only [q, hgy, ↓reduceIte, slope_def_field]
-    field_simp [hyx, hgy']
-
-/-- Производная квадратного корня при `x > 0`, доказанная напрямую через `slope`. -/
-theorem hasDerivAt_sqrt_pos {x : ℝ} (hx : 0 < x) :
-    HasDerivAt Real.sqrt (2 * Real.sqrt x)⁻¹ x := by
-  rw [hasDerivAt_iff_tendsto_slope]
-  have hcont : Filter.Tendsto (fun y : ℝ => (Real.sqrt y + Real.sqrt x)⁻¹)
-      (𝓝[≠] x) (𝓝 (2 * Real.sqrt x)⁻¹) := by
-    have h1 : Filter.Tendsto (fun y : ℝ => Real.sqrt y + Real.sqrt x)
-        (𝓝 x) (𝓝 (2 * Real.sqrt x)) := by
-      have hc : Continuous (fun y : ℝ => Real.sqrt y + Real.sqrt x) :=
-        Real.continuous_sqrt.add continuous_const
-      simpa [two_mul] using hc.continuousAt.tendsto
-    have hne : 2 * Real.sqrt x ≠ 0 := mul_ne_zero two_ne_zero (ne_of_gt (Real.sqrt_pos.mpr hx))
-    exact (h1.inv₀ hne).mono_left nhdsWithin_le_nhds
-  refine hcont.congr' ?_
-  have hnbhd : Ioi (0 : ℝ) ∈ 𝓝 x := isOpen_Ioi.mem_nhds hx
-  filter_upwards [nhdsWithin_le_nhds hnbhd, self_mem_nhdsWithin] with y hy hyx
-  have hy_pos : 0 < y := hy
-  have hsum_pos : 0 < Real.sqrt y + Real.sqrt x :=
-    add_pos (Real.sqrt_pos.mpr hy_pos) (Real.sqrt_pos.mpr hx)
-  have hsq1 : Real.sqrt y ^ 2 = y := Real.sq_sqrt (le_of_lt hy_pos)
-  have hsq2 : Real.sqrt x ^ 2 = x := Real.sq_sqrt (le_of_lt hx)
-  rw [slope_def_field]
-  field_simp [sub_ne_zero.mpr hyx, ne_of_gt hsum_pos]
-  nlinarith [hsq1, hsq2]
 
 /-- Универсальное тождество для гиперболической длины дуги полуокружности
 `z(x) = √(ρ² - (x - a)²)` на отрезке `[c, d]`:
@@ -240,7 +190,9 @@ theorem rho1Tilde_sq (P : StdParams) : P.rho1Tilde ^ 2 = P.R1Sq - P.b1Tilde ^ 2 
   have hq : 0 < P.q := P.hq0
   nlinarith [sq_nonneg P.a1Tilde]
 
-/-- Гиперболическая длина ребра A₁A₂ через одномерный интеграл L₁. -/
+/-- Eq. (2.21): hyperbolic length `l₁₂` of edge `A₁A₂` via the 1D integral `L₁`.
+
+Формула (2.21): гиперболическая длина ребра `A₁A₂` через одномерный интеграл `L₁`. -/
 theorem edgeLength_12_eq (P : StdParams) {K : ℝ} (_hK : K < 0) :
     edgeLength K 1 2 P.toTetra = P.rho1 / Real.sqrt (-K) * P.L1Integral := by
   have hlo : P.a1 - P.rho1 < 0 := by
@@ -373,16 +325,6 @@ theorem edgeDihedralAngle_13_eq (P : StdParams) :
   field_simp [ne_of_gt P.d3_pos, ne_of_gt P.R1_pos]
   ring
 
-theorem a1_eq_poly (P : StdParams) : P.a1 = P.aConst + P.alphaConst * P.q ^ 2 := by
-  unfold a1 aConst alphaConst
-  field_simp [ne_of_gt P.hx₂]
-  ring
-
-theorem b1_eq_poly (P : StdParams) : P.b1 = P.bConst + P.betaConst * P.q ^ 2 := by
-  unfold b1 bConst betaConst
-  field_simp [ne_of_gt P.hx₂, ne_of_gt P.hy₃]
-  ring
-
 theorem hasDerivAt_a1_poly (P : StdParams) :
     HasDerivAt (fun q' : ℝ => P.aConst + P.alphaConst * q' ^ 2) (2 * P.alphaConst * P.q) P.q := by
   have hsq : HasDerivAt (fun q' : ℝ => q' ^ 2) (2 * P.q) P.q := by
@@ -429,7 +371,9 @@ theorem hasDerivAt_R1_poly (P : StdParams) :
   unfold R1
   ring
 
-/-- Производная двугранного угла θ₁₂ по параметру q. -/
+/-- Eq. (2.22): derivative `∂θ₁₂/∂q` of the dihedral angle along edge `A₁A₂`.
+
+Формула (2.22): производная двугранного угла `θ₁₂` по параметру `q`. -/
 theorem hasDerivAt_theta12_q (P : StdParams) :
     HasDerivAt (fun q' => edgeDihedralAngle 1 2 (P.toTetraAtQ q'))
       (-(4 * P.betaConst * P.q * P.R1Sq - P.b1 * P.R1SqDeriv) / (2 * P.R1Sq * P.rho1)) P.q := by
@@ -551,7 +495,9 @@ theorem hasDerivAt_theta13_q (P : StdParams) :
     simp only [b1Tilde, bt, ha', hb']; rfl
   rw [hbt', hR']
 
-/-- Лемма 2.3.2: вклад отрезка O A'₂ (ребра A₁A₂) в K · ∂V/∂q. -/
+/-- Lemma 2.3.2, Eq. (2.18): contour contribution of segment `O A'₂` (edge `A₁A₂`) to `K · ∂V/∂q`.
+
+Лемма 2.3.2, формула (2.18): вклад отрезка `O A'₂` (ребра `A₁A₂`) в `K · ∂V/∂q`. -/
 theorem edge_A1A2_contrib (P : StdParams) {K : ℝ} (hK : K < 0) :
     K * (P.I1Edge1 K + P.I2Edge1 K) =
       (1 / 2) * edgeLength K 1 2 P.toTetra *
@@ -569,7 +515,9 @@ theorem edge_A1A2_contrib (P : StdParams) {K : ℝ} (hK : K < 0) :
   field_simp [hs, hR1sq, hrho]
   ring
 
-/-- Лемма 2.3.3: вклад отрезка A'₃ O (ребра A₁A₃) в K · ∂V/∂q. -/
+/-- Lemma 2.3.3, Eq. (2.23): contour contribution of segment `A'₃ O` (edge `A₁A₃`) to `K · ∂V/∂q`.
+
+Лемма 2.3.3, формула (2.23): вклад отрезка `A'₃ O` (ребра `A₁A₃`) в `K · ∂V/∂q`. -/
 theorem edge_A1A3_contrib (P : StdParams) {K : ℝ} (hK : K < 0) :
     K * (P.I1Edge3 K + P.I2Edge3 K) =
       (1 / 2) * edgeLength K 1 3 P.toTetra *

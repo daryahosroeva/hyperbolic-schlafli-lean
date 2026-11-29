@@ -15,7 +15,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "ca5c56b87cc144e172b12ee157afb4e2af5031a3",
+   "rev": "62249b2e0cd3f937258132fbb8287ec4199c7784",
    "name": "«singular-stokes-lean»",
    "manifestFile": "lake-manifest.json",
    "inputRev": "main",

@@ -3,7 +3,10 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Model.HyperboloidModel
+module
+
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Model.UpperHalfSpace
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -13,17 +16,23 @@ Projective Klein ball model `𝕂³ = {u ∈ ℝ³ | ‖u‖² < 1}` and explici
 `Φ : ℝ³₊ ≃ 𝕂³`, used for tangent space bases (Chapter 2) and convex polyhedra (Chapter 3).
 -/
 
+@[expose] public section
+
 noncomputable section
 
 open Set
 
 namespace HyperbolicSchlafli
 
-/-- Открытый единичный шар модели Клейна 𝕂³ ⊂ ℝ³. -/
+/-- Remark 1.2.1: open unit ball `𝕂³ ⊂ ℝ³` of the projective Klein model.
+
+Замечание 1.2.1: открытый единичный шар проективной модели Клейна `𝕂³ ⊂ ℝ³`. -/
 def kleinBall : Set (Fin 3 → ℝ) :=
   {u | u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 < 1}
 
-/-- Открытость шара Клейна 𝕂³ в ℝ³. -/
+/-- Remark 1.2.1: the Klein ball `𝕂³` is open in `ℝ³`.
+
+Замечание 1.2.1: открытость шара Клейна `𝕂³` в `ℝ³`. -/
 theorem isOpen_kleinBall : IsOpen kleinBall :=
   isOpen_lt
     ((((continuous_apply 0).pow 2).add ((continuous_apply 1).pow 2)).add
@@ -34,12 +43,16 @@ theorem isOpen_kleinBall : IsOpen kleinBall :=
 abbrev Klein3 :=
   {u : Fin 3 → ℝ // u ∈ kleinBall}
 
-/-- Проекция из модели Пуанкаре в модель Клейна Φ = Π_𝕂 ∘ Ψ : ℝ³₊ → 𝕂³. -/
+/-- Remark 1.2.1: diffeomorphism `Φ : ℝ³₊ → 𝕂³` from the Poincaré to the Klein model.
+
+Замечание 1.2.1: проекция из модели Пуанкаре в модель Клейна `Φ : ℝ³₊ → 𝕂³`. -/
 def toKleinFun (p : Fin 3 → ℝ) : Fin 3 → ℝ :=
   let s := p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 + 1
   ![2 * p 0 / s, 2 * p 1 / s, (p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 - 1) / s]
 
-/-- Обратное отображение из модели Клейна в модель Пуанкаре Φ⁻¹ : 𝕂³ → ℝ³₊. -/
+/-- Remark 1.2.1: inverse diffeomorphism `Φ⁻¹ : 𝕂³ → ℝ³₊` from the Klein to the Poincaré model.
+
+Замечание 1.2.1: обратное отображение из модели Клейна в модель Пуанкаре `Φ⁻¹ : 𝕂³ → ℝ³₊`. -/
 def ofKleinFun (u : Fin 3 → ℝ) : Fin 3 → ℝ :=
   ![u 0 / (1 - u 2), u 1 / (1 - u 2),
     Real.sqrt (1 - (u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2)) / (1 - u 2)]
@@ -98,7 +111,9 @@ def toKlein (p : H3) : Klein3 :=
 def ofKlein (u : Klein3) : H3 :=
   ⟨ofKleinFun u.1, ofKleinFun_mem u.2⟩
 
-/-- Левое обращение: Φ⁻¹(Φ(p)) = p. -/
+/-- Remark 1.2.1: left inverse identity `Φ⁻¹(Φ(p)) = p` on `ℝ³₊`.
+
+Замечание 1.2.1: левое обращение `Φ⁻¹(Φ(p)) = p`. -/
 theorem ofKlein_toKlein (p : H3) : ofKlein (toKlein p) = p := by
   set s := p.1 0 ^ 2 + p.1 1 ^ 2 + p.1 2 ^ 2 + 1
   have hs : 0 < s := by positivity
@@ -123,7 +138,9 @@ theorem ofKlein_toKlein (p : H3) : ofKlein (toKlein p) = p := by
     field_simp [ne_of_gt hs]
     ring
 
-/-- Правое обращение: Φ(Φ⁻¹(u)) = u. -/
+/-- Remark 1.2.1: right inverse identity `Φ(Φ⁻¹(u)) = u` on `𝕂³`.
+
+Замечание 1.2.1: правое обращение `Φ(Φ⁻¹(u)) = u`. -/
 theorem toKlein_ofKlein (u : Klein3) : toKlein (ofKlein u) = u := by
   have hd : 0 < 1 - u.1 2 := one_sub_last_pos_of_mem_kleinBall u.2
   have hr : 0 ≤ 1 - (u.1 0 ^ 2 + u.1 1 ^ 2 + u.1 2 ^ 2) := le_of_lt (sub_pos.mpr u.2)
@@ -150,7 +167,9 @@ theorem toKlein_ofKlein (u : Klein3) : toKlein (ofKlein u) = u := by
     field_simp [ne_of_gt hd]
     ring
 
-/-- Гладкость диффеоморфизма Φ : ℝ³₊ → 𝕂³. -/
+/-- Remark 1.2.1: smoothness (`C^∞`) of the diffeomorphism `Φ : ℝ³₊ → 𝕂³`.
+
+Замечание 1.2.1: гладкость диффеоморфизма `Φ : ℝ³₊ → 𝕂³`. -/
 theorem toKleinFun_contDiffOn : ContDiffOn ℝ ⊤ toKleinFun upperHalfSpace := by
   have hc (k : Fin 3) : ContDiffOn ℝ ⊤ (fun p : Fin 3 → ℝ => p k) upperHalfSpace :=
     (contDiff_apply (𝕜 := ℝ) (F' := fun _ : Fin 3 => ℝ) (i := k)).contDiffOn
@@ -167,7 +186,9 @@ theorem toKleinFun_contDiffOn : ContDiffOn ℝ ⊤ toKleinFun upperHalfSpace := 
   · exact (contDiffOn_const.mul (hc 1)).div hden hne
   · exact (hsum.sub contDiffOn_const).div hden hne
 
-/-- Гладкость обратного диффеоморфизма Φ⁻¹ : 𝕂³ → ℝ³₊. -/
+/-- Remark 1.2.1: smoothness (`C^∞`) of the inverse diffeomorphism `Φ⁻¹ : 𝕂³ → ℝ³₊`.
+
+Замечание 1.2.1: гладкость обратного диффеоморфизма `Φ⁻¹ : 𝕂³ → ℝ³₊`. -/
 theorem ofKleinFun_contDiffOn : ContDiffOn ℝ ⊤ ofKleinFun kleinBall := by
   have hc (k : Fin 3) : ContDiffOn ℝ ⊤ (fun u : Fin 3 → ℝ => u k) kleinBall :=
     (contDiff_apply (𝕜 := ℝ) (F' := fun _ : Fin 3 => ℝ) (i := k)).contDiffOn

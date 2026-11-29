@@ -3,7 +3,13 @@ Copyright (c) 2026 Daria. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Daria
 -/
-import HyperbolicSchlafli.Model.Isometries
+module
+
+public import HyperbolicSchlafli.Model.Isometries
+public import HyperbolicSchlafli.Model.HyperboloidModel
+public import HyperbolicSchlafli.Model.Hyperplanes
+public import HyperbolicSchlafli.Model.UpperHalfSpace
+public import HyperbolicSchlafli.MathlibAux
 
 /-!
 # Space
@@ -12,6 +18,8 @@ Configuration space `𝒰 ⊂ (ℝ³₊)⁴` of non-degenerate compact hyperboli
 outward-oriented face normals in `𝔼^{3,1}`, edge lengths, dihedral angles,
 hyperbolic volume, and invariance under `Isom⁺(ℍ³)`.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -30,42 +38,7 @@ private lemma continuous_sum_finset {α β : Type*} [TopologicalSpace α] {s : F
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun b hb => hf b (Finset.mem_insert_of_mem hb))
 
-private lemma continuous_prod_finset {α β : Type*} [TopologicalSpace α] {s : Finset β}
-    {f : β → α → ℝ} (hf : ∀ b ∈ s, Continuous (f b)) :
-    Continuous (fun x => ∏ b ∈ s, f b x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a s ha ih =>
-    simp_rw [Finset.prod_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).mul
-      (ih fun b hb => hf b (Finset.mem_insert_of_mem hb))
-
-private lemma minkowskiMat_mul_self' : minkowskiMat * minkowskiMat = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [minkowskiMat, Matrix.mul_apply, Fin.sum_univ_four]
-
-private lemma minkowskiInner_comm (u v : Fin 4 → ℝ) :
-    minkowskiInner u v = minkowskiInner v u := by
-  unfold minkowskiInner
-  ring
-
-private lemma minkowskiInner_smul_left (c : ℝ) (u v : Fin 4 → ℝ) :
-    minkowskiInner (c • u) v = c * minkowskiInner u v := by
-  simp only [minkowskiInner, Pi.smul_apply, smul_eq_mul]
-  ring
-
-private lemma minkowskiInner_smul_right (c : ℝ) (u v : Fin 4 → ℝ) :
-    minkowskiInner u (c • v) = c * minkowskiInner u v := by
-  simp only [minkowskiInner, Pi.smul_apply, smul_eq_mul]
-  ring
-
-private lemma minkowskiInner_eq_dotProduct' (u v : Fin 4 → ℝ) :
-    minkowskiInner u v = dotProduct u (minkowskiMat.mulVec v) := by
-  simp only [minkowskiInner, dotProduct, Matrix.mulVec_diagonal, minkowskiMat, Fin.sum_univ_four]
-  simp
-
-private lemma toHyperboloidFun_actFun (g : IsomPos) {p : Fin 3 → ℝ} (hp : p ∈ upperHalfSpace) :
+lemma toHyperboloidFun_actFun (g : IsomPos) {p : Fin 3 → ℝ} (hp : p ∈ upperHalfSpace) :
     toHyperboloidFun (g.actFun p) = g.mat.mulVec (toHyperboloidFun p) :=
   congrArg Subtype.val
     (toHyperboloid_ofHyperboloid (g.actHyperboloid (toHyperboloid ⟨p, hp⟩)))
@@ -75,7 +48,7 @@ private lemma mulVec_single_one (M : Matrix (Fin 4) (Fin 4) ℝ) (k : Fin 4) :
   ext r
   simp [Matrix.mulVec, dotProduct, Pi.single_apply]
 
-private lemma minkowskiInner_pos_of_orth_hyperboloid {v w : Fin 4 → ℝ}
+lemma minkowskiInner_pos_of_orth_hyperboloid {v w : Fin 4 → ℝ}
     (hv : v ∈ hyperboloidSet) (hw : w ≠ 0) (horth : minkowskiInner w v = 0) :
     0 < minkowskiInner w w := by
   have hv1 : v 1 ^ 2 + v 2 ^ 2 + v 3 ^ 2 = v 0 ^ 2 - 1 := by
@@ -119,11 +92,15 @@ def coplanarityMat (T : Fin 4 → Fin 3 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
 def coplanarityDet (T : Fin 4 → Fin 3 → ℝ) : ℝ :=
   (coplanarityMat T).det
 
-/-- Открытое 12-мерное пространство невырожденных компактных тетраэдров 𝒰 ⊂ (ℝ³₊)⁴. -/
+/-- Section 2.1: open 12-dimensional space `𝒰 ⊂ (ℝ³₊)⁴` of non-degenerate compact tetrahedra.
+
+Раздел 2.1: открытое 12-мерное пространство невырожденных компактных тетраэдров `𝒰 ⊂ (ℝ³₊)⁴`. -/
 def tetraSpace : Set (Fin 4 → Fin 3 → ℝ) :=
   {T | (∀ k : Fin 4, T k ∈ upperHalfSpace) ∧ coplanarityDet T ≠ 0}
 
-/-- Лемма 2.1.1: пространство невырожденных тетраэдров 𝒰 открыто в (ℝ³)⁴. -/
+/-- Lemma 2.1.1: the configuration space `𝒰` of non-degenerate tetrahedra is open in `(ℝ³)⁴`.
+
+Лемма 2.1.1: пространство невырожденных тетраэдров `𝒰` открыто в `(ℝ³)⁴`. -/
 theorem isOpen_tetraSpace : IsOpen tetraSpace := by
   have hcoord (k : Fin 4) (j : Fin 3) : Continuous (fun T : Fin 4 → Fin 3 → ℝ => T k j) :=
     (continuous_apply j).comp (continuous_apply k)
@@ -204,7 +181,9 @@ theorem hyperboloidVertMat_det_ne_zero {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈
     Finset.prod_ne_zero_iff.mpr fun k _ => inv_ne_zero (ne_of_gt (hT.1 k))
   exact mul_ne_zero (mul_ne_zero hprod hT.2) (by norm_num)
 
-/-- Критерий принадлежности 𝒰: четыре вершины не лежат в одной гиперболической плоскости. -/
+/-- Lemma 2.1.1: membership in `𝒰` is equivalent to four vertices not lying on one hyperplane.
+
+Лемма 2.1.1: принадлежность `𝒰` равносильна некомпланарности четырех вершин в `ℍ³`. -/
 theorem mem_tetraSpace_iff_not_coplanar {T : Fin 4 → Fin 3 → ℝ}
     (hpos : ∀ k : Fin 4, T k ∈ upperHalfSpace) :
     T ∈ tetraSpace ↔ ∀ H : HyperbolicPlane, ¬ ∀ k : Fin 4, (⟨T k, hpos k⟩ : H3) ∈ H.planeSet := by
@@ -216,7 +195,7 @@ theorem mem_tetraSpace_iff_not_coplanar {T : Fin 4 → Fin 3 → ℝ}
     have hmul0 : (hyperboloidVertMat T).mulVec u = 0 := by
       ext k
       have hk : minkowskiInner H.normal (toHyperboloidFun (T k)) = 0 := hmem k
-      rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct'] at hk
+      rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct] at hk
       simpa [Matrix.mulVec, hyperboloidVertMat, u] using hk
     have hu0 : u = 0 := by
       calc u = (1 : Matrix (Fin 4) (Fin 4) ℝ).mulVec u := (Matrix.one_mulVec u).symm
@@ -227,7 +206,7 @@ theorem mem_tetraSpace_iff_not_coplanar {T : Fin 4 → Fin 3 → ℝ}
         _ = 0 := by rw [hmul0, Matrix.mulVec_zero]
     have hnorm0 : H.normal = 0 := by
       calc H.normal = (1 : Matrix (Fin 4) (Fin 4) ℝ).mulVec H.normal := (Matrix.one_mulVec _).symm
-        _ = (minkowskiMat * minkowskiMat).mulVec H.normal := by rw [minkowskiMat_mul_self']
+        _ = (minkowskiMat * minkowskiMat).mulVec H.normal := by rw [minkowskiMat_mul_self]
         _ = minkowskiMat.mulVec u := (Matrix.mulVec_mulVec _ _ _).symm
         _ = 0 := by rw [hu0, Matrix.mulVec_zero]
     have h1 := H.norm_eq
@@ -244,13 +223,13 @@ theorem mem_tetraSpace_iff_not_coplanar {T : Fin 4 → Fin 3 → ℝ}
       intro hw0
       apply hu_ne
       calc u = (minkowskiMat * minkowskiMat).mulVec u := by
-            rw [minkowskiMat_mul_self', Matrix.one_mulVec]
+            rw [minkowskiMat_mul_self, Matrix.one_mulVec]
         _ = minkowskiMat.mulVec w := (Matrix.mulVec_mulVec _ _ _).symm
         _ = 0 := by rw [hw0, Matrix.mulVec_zero]
     have horth (k : Fin 4) : minkowskiInner w (toHyperboloidFun (T k)) = 0 := by
-      rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct']
+      rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct]
       change dotProduct (toHyperboloidFun (T k)) (minkowskiMat.mulVec (minkowskiMat.mulVec u)) = 0
-      rw [Matrix.mulVec_mulVec, minkowskiMat_mul_self', Matrix.one_mulVec]
+      rw [Matrix.mulVec_mulVec, minkowskiMat_mul_self, Matrix.one_mulVec]
       simpa [Matrix.mulVec, hyperboloidVertMat] using congrFun hu_zero k
     have hww_pos : 0 < minkowskiInner w w :=
       minkowskiInner_pos_of_orth_hyperboloid (toHyperboloidFun_mem (hpos 0)) hw_ne (horth 0)
@@ -280,8 +259,8 @@ private lemma rawOppNormal_inner_vertex {T : Fin 4 → Fin 3 → ℝ} (hT : T �
   have hmul : hyperboloidVertMat T * (hyperboloidVertMat T)⁻¹ = 1 :=
     Matrix.mul_nonsing_inv _ hunit
   have hmk := congrFun (congrFun hmul m) k
-  rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct', rawOppNormal, Matrix.mulVec_mulVec,
-    minkowskiMat_mul_self', Matrix.one_mulVec]
+  rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct, rawOppNormal, Matrix.mulVec_mulVec,
+    minkowskiMat_mul_self, Matrix.one_mulVec]
   simpa [Matrix.mul_apply, dotProduct, hyperboloidVertMat, Matrix.one_apply] using hmk
 
 private lemma rawOppNormal_norm_pos {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) (k : Fin 4) :
@@ -298,7 +277,10 @@ private lemma rawOppNormal_norm_pos {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ te
     simp [hmk]
   exact minkowskiInner_pos_of_orth_hyperboloid (toHyperboloidFun_mem (hT.1 m)) hne horth
 
-/-- Внешняя единичная нормаль в 𝔼^{3,1} к грани тетраэдра T, противоположной вершине k. -/
+/-- Section 2.1: unit outward normal in `𝔼^{3,1}` to the face opposite vertex `k`.
+
+Раздел 2.1: внешняя единичная нормаль в `𝔼^{3,1}` к грани тетраэдра, противоположной вершине
+`k`. -/
 def oppFaceNormal (T : Fin 4 → Fin 3 → ℝ) (k : Fin 4) : Fin 4 → ℝ :=
   -(Real.sqrt (minkowskiInner (rawOppNormal T k) (rawOppNormal T k)))⁻¹ • rawOppNormal T k
 
@@ -349,22 +331,29 @@ def otherVerts (i j : Fin 4) : Fin 4 × Fin 4 :=
   | 2, 3 | 3, 2 => (0, 1)
   | _, _ => (0, 0)
 
-/-- Гиперболическая длина ребра A_i A_j в метрике кривизны K < 0. -/
+/-- Section 2.1: hyperbolic length `l_{ij}(T)` of edge `A_i A_j` for curvature `K < 0`.
+
+Раздел 2.1: гиперболическая длина ребра `A_i A_j` при кривизне `K < 0`. -/
 def edgeLength (K : ℝ) (i j : Fin 4) (T : Fin 4 → Fin 3 → ℝ) : ℝ :=
   arcosh (-minkowskiInner (toHyperboloidFun (T i)) (toHyperboloidFun (T j))) / Real.sqrt (-K)
 
-/-- Внутренний двугранный угол при ребре A_i A_j
-(между гранями, противоположными двум другим вершинам). -/
+/-- Section 2.1: interior dihedral angle `θ_{ij}(T)` along edge `A_i A_j`.
+
+Раздел 2.1: внутренний двугранный угол `θ_{ij}(T)` при ребре `A_i A_j`. -/
 def edgeDihedralAngle (i j : Fin 4) (T : Fin 4 → Fin 3 → ℝ) : ℝ :=
   let (r, s) := otherVerts i j
   Real.arccos (-minkowskiInner (oppFaceNormal T r) (oppFaceNormal T s))
 
-/-- Замкнутый гиперболический тетраэдр T как пересечение четырех полупространств в ℝ³₊. -/
+/-- Section 2.1: closed compact hyperbolic tetrahedron `T` as intersection of four half-spaces.
+
+Раздел 2.1: замкнутый гиперболический тетраэдр `T` как пересечение четырех полупространств. -/
 def tetraSet (T : Fin 4 → Fin 3 → ℝ) : Set (Fin 3 → ℝ) :=
   {p | p ∈ upperHalfSpace ∧
     ∀ k : Fin 4, minkowskiInner (oppFaceNormal T k) (toHyperboloidFun p) ≤ 0}
 
-/-- Гиперболический объем тетраэдра T при кривизне K < 0. -/
+/-- Section 2.1: hyperbolic volume `V_K(T)` of a tetrahedron `T` for curvature `K < 0`.
+
+Раздел 2.1: гиперболический объем тетраэдра `T` при кривизне `K < 0`. -/
 def tetraVolume (K : ℝ) (T : Fin 4 → Fin 3 → ℝ) : ℝ :=
   hypVolume K (tetraSet T)
 
@@ -382,7 +371,9 @@ private lemma hyperboloidVertMat_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 →
   simp only [Matrix.mulVec, dotProduct]
   exact Finset.sum_congr rfl fun r _ => mul_comm _ _
 
-/-- Пространство 𝒰 инвариантно относительно действия Isom⁺(ℍ³). -/
+/-- Section 2.1: invariance of `𝒰` under the action of `Isom⁺(ℍ³)`.
+
+Раздел 2.1: инвариантность пространства `𝒰` относительно действия `Isom⁺(ℍ³)`. -/
 theorem IsomPos.actTetra_mem (g : IsomPos) {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
     g.actTetra T ∈ tetraSpace := by
   refine ⟨fun k => g.actFun_mem (hT.1 k), ?_⟩
@@ -414,7 +405,7 @@ private lemma hyperboloidVertMat_actTetra_inv (g : IsomPos) {T : Fin 4 → Fin 3
       _ = hyperboloidVertMat T * (minkowskiMat * minkowskiMat) * (hyperboloidVertMat T)⁻¹ := by
           rw [g.preserves_minkowski]; simp only [Matrix.mul_assoc]
       _ = hyperboloidVertMat T * (hyperboloidVertMat T)⁻¹ := by
-          rw [minkowskiMat_mul_self', Matrix.mul_one]
+          rw [minkowskiMat_mul_self, Matrix.mul_one]
       _ = 1 := Matrix.mul_nonsing_inv _ hu
   calc (hyperboloidVertMat (g.actTetra T))⁻¹
     _ = (hyperboloidVertMat (g.actTetra T))⁻¹ * 1 := (Matrix.mul_one _).symm
@@ -434,7 +425,7 @@ private lemma rawOppNormal_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 → ℝ}
   rw [← mulVec_single_one, ← mulVec_single_one, hyperboloidVertMat_actTetra_inv g hT]
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   congr 1
-  simp only [← Matrix.mul_assoc, minkowskiMat_mul_self', Matrix.one_mul]
+  simp only [← Matrix.mul_assoc, minkowskiMat_mul_self, Matrix.one_mul]
 
 /-- Эквивариантность внешних нормалей граней относительно Isom⁺(ℍ³). -/
 theorem IsomPos.oppFaceNormal_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 → ℝ}
@@ -443,7 +434,9 @@ theorem IsomPos.oppFaceNormal_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 → �
   unfold oppFaceNormal
   rw [rawOppNormal_actTetra g hT k, g.minkowskiInner_mulVec, Matrix.mulVec_smul]
 
-/-- Инвариантность длины ребра относительно Isom⁺(ℍ³). -/
+/-- Section 2.1: invariance of edge lengths `l_{ij}` under `Isom⁺(ℍ³)`.
+
+Раздел 2.1: инвариантность длины ребра относительно `Isom⁺(ℍ³)`. -/
 theorem IsomPos.edgeLength_actTetra (g : IsomPos) (K : ℝ) (i j : Fin 4)
     {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
     edgeLength K i j (g.actTetra T) = edgeLength K i j T := by
@@ -451,7 +444,9 @@ theorem IsomPos.edgeLength_actTetra (g : IsomPos) (K : ℝ) (i j : Fin 4)
   rw [toHyperboloidFun_actFun g (hT.1 i), toHyperboloidFun_actFun g (hT.1 j),
     g.minkowskiInner_mulVec]
 
-/-- Инвариантность двугранного угла относительно Isom⁺(ℍ³). -/
+/-- Section 2.1: invariance of dihedral angles `θ_{ij}` under `Isom⁺(ℍ³)`.
+
+Раздел 2.1: инвариантность двугранного угла относительно `Isom⁺(ℍ³)`. -/
 theorem IsomPos.edgeDihedralAngle_actTetra (g : IsomPos) (i j : Fin 4)
     {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
     edgeDihedralAngle i j (g.actTetra T) = edgeDihedralAngle i j T := by
@@ -489,7 +484,7 @@ private lemma measurableSet_tetraSet (T : Fin 4 → Fin 3 → ℝ) : MeasurableS
       measurableSet_le (measurable_minkowskiInner_toHyperboloid (oppFaceNormal T k))
         measurable_const)
 
-private lemma tetraSet_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
+lemma tetraSet_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
     tetraSet (g.actTetra T) = g.actFun '' tetraSet T := by
   ext q
   constructor
@@ -507,13 +502,151 @@ private lemma tetraSet_actTetra (g : IsomPos) {T : Fin 4 → Fin 3 → ℝ} (hT 
     rw [g.oppFaceNormal_actTetra hT k, toHyperboloidFun_actFun g hp.1, g.minkowskiInner_mulVec]
     exact hp.2 k
 
-/-- Инвариантность объема тетраэдра относительно Isom⁺(ℍ³). -/
+/-- Section 2.1: invariance of tetrahedron volume `V_K` under `Isom⁺(ℍ³)`.
+
+Раздел 2.1: инвариантность объема тетраэдра относительно `Isom⁺(ℍ³)`. -/
 theorem IsomPos.tetraVolume_actTetra (g : IsomPos) {K : ℝ} (hK : K < 0)
     {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace) :
     tetraVolume K (g.actTetra T) = tetraVolume K T := by
   unfold tetraVolume
   rw [tetraSet_actTetra g hT]
   exact g.hypVolume_image hK (fun _ hp => hp.1) (measurableSet_tetraSet T)
+
+/-- Единственность внешней единичной нормали грани тетраэдра: любая `H : HyperbolicPlane`,
+проходящая через 3 вершины `m ≠ k` и имеющая строго отрицательное скалярное произведение
+с вершиной `k`, совпадает с `oppFaceNormal T k`. -/
+theorem oppFaceNormal_eq_of_plane {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    (k : Fin 4) (H : HyperbolicPlane)
+    (horth : ∀ m : Fin 4, m ≠ k → minkowskiInner H.normal (toHyperboloidFun (T m)) = 0)
+    (hneg : minkowskiInner H.normal (toHyperboloidFun (T k)) < 0) :
+    oppFaceNormal T k = H.normal := by
+  set c := minkowskiInner H.normal (toHyperboloidFun (T k))
+  let u : Fin 4 → ℝ := minkowskiMat.mulVec H.normal
+  have hmul : (hyperboloidVertMat T).mulVec u = c • Pi.single k 1 := by
+    ext m
+    have hm : (hyperboloidVertMat T).mulVec u m =
+        minkowskiInner H.normal (toHyperboloidFun (T m)) := by
+      rw [minkowskiInner_comm, minkowskiInner_eq_dotProduct]
+      rfl
+    rw [hm]
+    by_cases hmk : m = k
+    · subst hmk; simp [c]
+    · simp [horth m hmk, hmk]
+  have hunit : IsUnit (hyperboloidVertMat T).det :=
+    isUnit_iff_ne_zero.mpr (hyperboloidVertMat_det_ne_zero hT)
+  have hu : u = c • (fun r => (hyperboloidVertMat T)⁻¹ r k) := by
+    calc u = ((hyperboloidVertMat T)⁻¹ * hyperboloidVertMat T).mulVec u := by
+          rw [Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
+      _ = (hyperboloidVertMat T)⁻¹.mulVec ((hyperboloidVertMat T).mulVec u) :=
+          (Matrix.mulVec_mulVec _ _ _).symm
+      _ = c • (hyperboloidVertMat T)⁻¹.mulVec (Pi.single k 1) := by
+          rw [hmul, Matrix.mulVec_smul]
+      _ = c • (fun r => (hyperboloidVertMat T)⁻¹ r k) := by
+          congr 1; ext r; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
+  have hH : H.normal = c • rawOppNormal T k := by
+    calc H.normal = (minkowskiMat * minkowskiMat).mulVec H.normal := by
+          rw [minkowskiMat_mul_self, Matrix.one_mulVec]
+      _ = minkowskiMat.mulVec u := (Matrix.mulVec_mulVec _ _ _).symm
+      _ = c • rawOppNormal T k := by rw [hu, Matrix.mulVec_smul]; rfl
+  have hnorm := H.norm_eq
+  rw [hH, minkowskiInner_smul_left, minkowskiInner_smul_right, ← mul_assoc, ← sq] at hnorm
+  have hc_neg : c < 0 := hneg
+  have hpos_raw : 0 < minkowskiInner (rawOppNormal T k) (rawOppNormal T k) := by
+    have hc2 : 0 < c ^ 2 := sq_pos_of_neg hc_neg
+    nlinarith
+  have hsq : (-c) ^ 2 = (minkowskiInner (rawOppNormal T k) (rawOppNormal T k))⁻¹ := by
+    have hne : minkowskiInner (rawOppNormal T k) (rawOppNormal T k) ≠ 0 := ne_of_gt hpos_raw
+    field_simp [hne]
+    nlinarith
+  have hc_eq : c = -(Real.sqrt (minkowskiInner (rawOppNormal T k) (rawOppNormal T k)))⁻¹ := by
+    have h1 : -c = Real.sqrt (minkowskiInner (rawOppNormal T k) (rawOppNormal T k))⁻¹ := by
+      rw [← Real.sqrt_sq (by linarith : 0 ≤ -c), hsq]
+    rw [Real.sqrt_inv] at h1
+    linarith
+  rw [hH, hc_eq]
+  rfl
+
+lemma otherVerts_ne {i j : Fin 4} (hij : i ≠ j) :
+    (otherVerts i j).1 ≠ (otherVerts i j).2 := by
+  fin_cases i <;> fin_cases j <;> simp_all [otherVerts]
+
+lemma otherVerts_symm (i j : Fin 4) : otherVerts j i = otherVerts i j := by
+  fin_cases i <;> fin_cases j <;> rfl
+
+lemma edgeLength_symm (K : ℝ) (i j : Fin 4) (T : Fin 4 → Fin 3 → ℝ) :
+    edgeLength K j i T = edgeLength K i j T := by
+  unfold edgeLength
+  rw [minkowskiInner_comm]
+
+lemma edgeDihedralAngle_symm (i j : Fin 4) (T : Fin 4 → Fin 3 → ℝ) :
+    edgeDihedralAngle j i T = edgeDihedralAngle i j T := by
+  unfold edgeDihedralAngle
+  rw [otherVerts_symm]
+
+lemma tetraSpace_comp_perm {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    (σ : Equiv.Perm (Fin 4)) : (T ∘ σ) ∈ tetraSpace := by
+  have hpos : ∀ k : Fin 4, (T ∘ σ) k ∈ upperHalfSpace := fun k => hT.1 (σ k)
+  rw [mem_tetraSpace_iff_not_coplanar hpos]
+  intro H hmem
+  exact (mem_tetraSpace_iff_not_coplanar hT.1).mp hT H fun k => by simpa using hmem (σ.symm k)
+
+lemma oppFaceNormal_comp_perm {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    (σ : Equiv.Perm (Fin 4)) (k : Fin 4) :
+    oppFaceNormal (T ∘ σ) k = oppFaceNormal T (σ k) := by
+  refine oppFaceNormal_eq_of_plane (tetraSpace_comp_perm hT σ) k (oppFacePlane hT (σ k)) ?_ ?_
+  · intro m hmk
+    exact oppFaceNormal_inner_vertex hT (fun h => hmk (σ.injective h))
+  · exact oppFaceNormal_inner_self_neg hT (σ k)
+
+lemma tetraSet_comp_perm {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    (σ : Equiv.Perm (Fin 4)) :
+    tetraSet (T ∘ σ) = tetraSet T := by
+  ext p
+  simp only [tetraSet, mem_ofPred_eq, oppFaceNormal_comp_perm hT σ]
+  constructor
+  · rintro ⟨hp, hall⟩
+    exact ⟨hp, fun k => by simpa using hall (σ.symm k)⟩
+  · rintro ⟨hp, hall⟩
+    exact ⟨hp, fun k => hall (σ k)⟩
+
+lemma tetraVolume_comp_perm (K : ℝ) {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    (σ : Equiv.Perm (Fin 4)) :
+    tetraVolume K (T ∘ σ) = tetraVolume K T := by
+  unfold tetraVolume
+  rw [tetraSet_comp_perm hT σ]
+
+lemma otherVerts_perm_set (σ : Equiv.Perm (Fin 4)) {i j : Fin 4} (hij : i ≠ j) :
+    (otherVerts (σ i) (σ j) = (σ (otherVerts i j).1, σ (otherVerts i j).2)) ∨
+    (otherVerts (σ i) (σ j) = (σ (otherVerts i j).2, σ (otherVerts i j).1)) := by
+  have hmem (a b c : Fin 4) (hab : a ≠ b) :
+      c = (otherVerts a b).1 ∨ c = (otherVerts a b).2 ↔ c ≠ a ∧ c ≠ b := by
+    fin_cases a <;> fin_cases b <;> fin_cases c <;> simp_all [otherVerts]
+  have h1 : σ (otherVerts i j).1 ≠ σ i ∧ σ (otherVerts i j).1 ≠ σ j := by
+    have h := (hmem i j (otherVerts i j).1 hij).mp (Or.inl rfl)
+    exact ⟨fun e => h.1 (σ.injective e), fun e => h.2 (σ.injective e)⟩
+  have h2 : σ (otherVerts i j).2 ≠ σ i ∧ σ (otherVerts i j).2 ≠ σ j := by
+    have h := (hmem i j (otherVerts i j).2 hij).mp (Or.inr rfl)
+    exact ⟨fun e => h.1 (σ.injective e), fun e => h.2 (σ.injective e)⟩
+  have hσne : σ i ≠ σ j := fun e => hij (σ.injective e)
+  have h1' := (hmem (σ i) (σ j) (σ (otherVerts i j).1) hσne).mpr h1
+  have h2' := (hmem (σ i) (σ j) (σ (otherVerts i j).2) hσne).mpr h2
+  have hne12 : σ (otherVerts i j).1 ≠ σ (otherVerts i j).2 := fun e =>
+    otherVerts_ne hij (σ.injective e)
+  rcases h1' with e1 | e1 <;> rcases h2' with e2 | e2
+  · exact absurd (e1.trans e2.symm) hne12
+  · left; exact Prod.ext e1.symm e2.symm
+  · right; exact Prod.ext e2.symm e1.symm
+  · exact absurd (e1.trans e2.symm) hne12
+
+lemma edgeDihedralAngle_comp_perm {T : Fin 4 → Fin 3 → ℝ} (hT : T ∈ tetraSpace)
+    (σ : Equiv.Perm (Fin 4)) {i j : Fin 4} (hij : i ≠ j) :
+    edgeDihedralAngle i j (T ∘ σ) = edgeDihedralAngle (σ i) (σ j) T := by
+  unfold edgeDihedralAngle
+  dsimp only
+  rw [oppFaceNormal_comp_perm hT σ, oppFaceNormal_comp_perm hT σ]
+  rcases otherVerts_perm_set σ hij with h | h
+  · rw [h]
+  · rw [h, minkowskiInner_comm]
 
 end HyperbolicSchlafli
 

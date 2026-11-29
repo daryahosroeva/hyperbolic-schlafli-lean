@@ -1,0 +1,20 @@
+name: Lean 4 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Lean project with Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          build-args: ""
+
+      - name: Check blueprint declarations (if lean_decls exists)
+        run: lake env lean scripts/CheckDecls.lean
