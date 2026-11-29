@@ -6,7 +6,7 @@ Built on top of [`singular-stokes-lean`](https://github.com/daryahosroeva/singul
 
 ## Scope & Verification Status
 
-The formalization spans **33 Lean modules** (**478 public/protected declarations**, **179 private declarations**) with **0 `sorry`** and **0 custom axioms**, and is linked to the Lean blueprint (`blueprint/src/content.tex`) via **298 verified `\lean{...}` references**[cite: 2, 10]:
+The formalization spans **33 Lean modules** (**478 public/protected declarations**, **179 private declarations**) with **0 `sorry`** and **0 custom axioms**, and is linked to the Lean blueprint (`blueprint/src/content.tex`) via **298 verified `\lean{...}` references**:
 
 - **Models, Hyperplanes & Isometries (`HyperbolicSchlafli/Model/`):** Poincaré upper half-space $\mathbb{R}^3_+$, Sabitov's exact 2-form $\omega = z^{-2}\,dx \wedge dy$, hyperboloid model $\mathcal{H}^3$, Klein ball model $\mathbb{K}^3$, oriented hyperbolic planes, dihedral angles, and $\mathrm{Isom}^+(\mathbb{H}^3)$ invariance.
 - **Tetrahedron Schläfli Formula (`HyperbolicSchlafli/Tetrahedron/`):** open space $\mathcal{U} \subset (\mathbb{R}^3_+)^4$ of non-degenerate compact tetrahedra, reduction to standard position, singular 2-cube and 3-cube parametrizations, $\partial V / \partial q$ contour contributions (vertical faces and hemisphere intersection), 12-vector geodesic tangent basis, and the differential Schläfli formula on $\mathcal{U}$.
