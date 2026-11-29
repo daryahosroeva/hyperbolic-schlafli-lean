@@ -1,7 +1,286 @@
-% In this file you should put the actual content of the blueprint.
-% It will be used both by the web and the print version.
-% It should *not* include the \begin{document}
-%
-% If you want to split the blueprint content into several files then
-% the current file can be a simple sequence of \input. Otherwise It
-% can start with a \section or \chapter for instance.
+\chapter{Модели пространства $\mathbb{H}^3$, гиперплоскости и изометрии}
+
+Вся формализация опирается на библиотеку \texttt{singular-stokes-lean}, в которой доказана теорема Стокса для гладких сингулярных цепей на открытых подмножествах $\mathbb{R}^m$. Для склейки координатных вычислений Главы~2 (модель Пуанкаре), выпуклой геометрии Главы~3 (модель Клейна) и матриц Грама Главы~4 (модель гиперболоида) три классические модели пространства $\mathbb{H}^3$ связываются явными алгебраическими диффеоморфизмами. Везде используется $0$-индексация (\texttt{Fin 3}, \texttt{Fin 4}).
+
+% ============================================================
+\section{Верхнее полупространство Пуанкаре и форма Сабитова}
+% ============================================================
+
+\begin{definition}[Модель Пуанкаре, плотность объема и форма Сабитова]
+\label{def:upper_half_space}
+\lean{HyperbolicSchlafli.upperHalfSpace, HyperbolicSchlafli.H3, HyperbolicSchlafli.volumeDensity, HyperbolicSchlafli.hypVolume, HyperbolicSchlafli.sabitovForm}
+\leanok
+Определим открытое верхнее полупространство $\mathbb{R}^3_+ := \{p \in \mathbb{R}^3 \mid p_2 > 0\}$ (\texttt{upperHalfSpace}) и тип точек $\mathbb{H}^3 := \mathbb{R}^3_+$ (\texttt{H3}). При постоянной кривизне $K < 0$ положим плотность римановой формы объема равной
+\[
+\rho_K(x, y, z) := \frac{1}{(\sqrt{-K})^3 z^3}, \qquad V_K(S) := \int_S \rho_K(p)\,dp,
+\]
+и определим дифференциальную $2$-форму И.~Х.~Сабитова
+\[
+\omega := \frac{dx \wedge dy}{z^2} = \texttt{mkForm2\_dim3}\; 0\; 0\; (p \mapsto p_2^{-2}).
+\]
+\end{definition}
+
+\begin{lemma}[Точность формы объема на $\mathbb{R}^3_+$]
+\label{lem:sabitov_exact}
+\lean{HyperbolicSchlafli.isOpen_upperHalfSpace, HyperbolicSchlafli.sabitovForm_contDiffOn, HyperbolicSchlafli.extDeriv_sabitovForm, HyperbolicSchlafli.volumeDensity_eq_extDeriv}
+\uses{def:upper_half_space}
+\leanok
+Множество $\mathbb{R}^3_+$ открыто в $\mathbb{R}^3$, форма $\omega$ бесконечно дифференцируема на $\mathbb{R}^3_+$, и в каждой точке $p = (x, y, z) \in \mathbb{R}^3_+$ при $K < 0$ выполняются равенства
+\[
+(d\omega)(p)(e_0, e_1, e_2) = -\frac{2}{z^3}, \qquad
+\rho_K(p) = -\frac{1}{2(\sqrt{-K})^3}\,(d\omega)(p)(e_0, e_1, e_2).
+\]
+\end{lemma}
+\begin{proof}
+\uses{def:upper_half_space}
+\leanok
+Гладкость $\omega$ и явная формула $d\omega$ следуют из \texttt{mkForm2\_dim3\_contDiffOn} и \texttt{extDeriv\_mkForm2\_dim3} библиотеки \texttt{SingularStokes} с учетом $\frac{\partial}{\partial z}(z^{-2}) = -2z^{-3}$.
+\end{proof}
+
+% ============================================================
+\section{Модель гиперболоида и гиперболическое расстояние}
+% ============================================================
+
+\begin{definition}[Модель гиперболоида и биекция $\Psi$]
+\label{def:hyperboloid_model}
+\lean{HyperbolicSchlafli.minkowskiMat, HyperbolicSchlafli.minkowskiInner, HyperbolicSchlafli.hyperboloidSet, HyperbolicSchlafli.Hyperboloid3, HyperbolicSchlafli.toHyperboloidFun, HyperbolicSchlafli.ofHyperboloidFun}
+\uses{def:upper_half_space}
+\leanok
+В псевдоевклидовом пространстве $\mathbb{E}^{3,1}$ со скалярным произведением $\langle u, v \rangle_{3,1} := -u_0 v_0 + u_1 v_1 + u_2 v_2 + u_3 v_3$ рассмотрим верхнюю полость гиперболоида $\mathcal{H}^3 := \{v \in \mathbb{R}^4 \mid \langle v, v \rangle_{3,1} = -1,\; v_0 > 0\}$. Зададим отображения $\Psi : \mathbb{R}^3_+ \to \mathcal{H}^3$ и $\Psi^{-1} : \mathcal{H}^3 \to \mathbb{R}^3_+$ формулами:
+\[
+\Psi(x, y, z) := \left(\frac{x^2 + y^2 + z^2 + 1}{2z},\; \frac{x}{z},\; \frac{y}{z},\; \frac{x^2 + y^2 + z^2 - 1}{2z}\right),
+\]
+\[
+\Psi^{-1}(v_0, v_1, v_2, v_3) := \left(\frac{v_1}{v_0 - v_3},\; \frac{v_2}{v_0 - v_3},\; \frac{1}{v_0 - v_3}\right).
+\]
+\end{definition}
+
+\begin{lemma}[Биективность $\Psi$ и замкнутая формула расстояния]
+\label{lem:hyperboloid_dist}
+\lean{HyperbolicSchlafli.toHyperboloidFun_mem, HyperbolicSchlafli.ofHyperboloidFun_mem, HyperbolicSchlafli.ofHyperboloid_toHyperboloid, HyperbolicSchlafli.toHyperboloid_ofHyperboloid, HyperbolicSchlafli.arcosh, HyperbolicSchlafli.cosh_arcosh, HyperbolicSchlafli.arcosh_cosh, HyperbolicSchlafli.hypDist, HyperbolicSchlafli.hypDistK, HyperbolicSchlafli.neg_minkowskiInner_toHyperboloid, HyperbolicSchlafli.cosh_hypDist, HyperbolicSchlafli.hypDistK_vertical}
+\uses{def:hyperboloid_model}
+\leanok
+Отображения $\Psi$ и $\Psi^{-1}$ взаимно обратны между $\mathbb{R}^3_+$ и $\mathcal{H}^3$. Для гиперболического расстояния $d_K(p, q) := \frac{1}{\sqrt{-K}}\operatorname{arch}(-\langle \Psi(p), \Psi(q) \rangle_{3,1})$ выполняются тождества:
+\[
+\cosh\!\big(\sqrt{-K}\,d_K(p, q)\big) = -\langle \Psi(p), \Psi(q) \rangle_{3,1} = 1 + \frac{\|p - q\|^2}{2 p_z q_z},
+\]
+и вдоль вертикальной прямой при $0 < z_1 \le z_2$ имеем $d_K((x, y, z_1), (x, y, z_2)) = \frac{1}{\sqrt{-K}}\ln\frac{z_2}{z_1}$.
+\end{lemma}
+\begin{proof}
+\uses{def:hyperboloid_model}
+\leanok
+Проверяется прямым алгебраическим раскрытием скалярного произведения $\langle \Psi(p), \Psi(q) \rangle_{3,1}$ и тождествами $\cosh(\operatorname{arch} t) = t$ ($t \ge 1$) и $\operatorname{arch}(\cosh s) = s$ ($s \ge 0$).
+\end{proof}
+
+% ============================================================
+\section{Проективная модель Клейна}
+% ============================================================
+
+\begin{definition}[Модель Клейна и диффеоморфизм $\Phi$]
+\label{def:klein_model}
+\lean{HyperbolicSchlafli.kleinBall, HyperbolicSchlafli.Klein3, HyperbolicSchlafli.toKleinFun, HyperbolicSchlafli.ofKleinFun, HyperbolicSchlafli.toKlein, HyperbolicSchlafli.ofKlein}
+\uses{def:hyperboloid_model}
+\leanok
+Пусть $\mathbb{K}^3 := \{u \in \mathbb{R}^3 \mid u_0^2 + u_1^2 + u_2^2 < 1\}$ --- открытый единичный шар. Зададим отображения $\Phi : \mathbb{R}^3_+ \to \mathbb{K}^3$ и $\Phi^{-1} : \mathbb{K}^3 \to \mathbb{R}^3_+$ формулами:
+\[
+\Phi(x, y, z) := \left(\frac{2x}{S + 1},\; \frac{2y}{S + 1},\; \frac{S - 1}{S + 1}\right), \qquad S = x^2 + y^2 + z^2,
+\]
+\[
+\Phi^{-1}(u_0, u_1, u_2) := \left(\frac{u_0}{1 - u_2},\; \frac{u_1}{1 - u_2},\; \frac{\sqrt{1 - \|u\|^2}}{1 - u_2}\right).
+\]
+\end{definition}
+
+\begin{lemma}[Диффеоморфность $\Phi : \mathbb{R}^3_+ \xrightarrow{\sim} \mathbb{K}^3$]
+\label{lem:klein_diffeo}
+\lean{HyperbolicSchlafli.isOpen_kleinBall, HyperbolicSchlafli.toKleinFun_mem, HyperbolicSchlafli.ofKleinFun_mem, HyperbolicSchlafli.ofKlein_toKlein, HyperbolicSchlafli.toKlein_ofKlein, HyperbolicSchlafli.toKleinFun_contDiffOn, HyperbolicSchlafli.ofKleinFun_contDiffOn}
+\uses{def:klein_model}
+\leanok
+Шар $\mathbb{K}^3$ открыт в $\mathbb{R}^3$, а отображения $\Phi$ и $\Phi^{-1}$ являются взаимно обратными $C^\infty$-диффеоморфизмами между $\mathbb{R}^3_+$ и $\mathbb{K}^3$.
+\end{lemma}
+\begin{proof}
+\uses{def:klein_model, lem:hyperboloid_dist}
+\leanok
+Отображение $\Phi$ есть композиция $\Psi$ и центральной проекции $(v_0, v_1, v_2, v_3) \mapsto (v_1/v_0, v_2/v_0, v_3/v_0)$. Знаменатели $S + 1 \ge 1$ и $1 - u_2 > 0$ (а также $1 - \|u\|^2 > 0$) строго положительны на областях определения, откуда следуют взаимная обратность и $C^\infty$-гладкость.
+\end{proof}
+
+% ============================================================
+\section{Гиперболические плоскости и двугранные углы}
+% ============================================================
+
+\begin{definition}[Ориентированные гиперплоскости и двугранный угол]
+\label{def:hyperplanes}
+\lean{HyperbolicSchlafli.HyperbolicPlane, HyperbolicSchlafli.HyperbolicPlane.neg, HyperbolicSchlafli.HyperbolicPlane.planeSet, HyperbolicSchlafli.HyperbolicPlane.halfSpace, HyperbolicSchlafli.HyperbolicPlane.vertical, HyperbolicSchlafli.HyperbolicPlane.hemisphere, HyperbolicSchlafli.dihedralAngle}
+\uses{def:hyperboloid_model}
+\leanok
+Ориентированной гиперболической плоскостью $H$ называется вектор внешней нормали $e \in \mathbb{E}^{3,1}$ с $\langle e, e \rangle_{3,1} = 1$, задающий плоскость $\{p \in \mathbb{H}^3 \mid \langle e, \Psi(p) \rangle_{3,1} = 0\}$ и полупространство $H^- := \{p \in \mathbb{H}^3 \mid \langle e, \Psi(p) \rangle_{3,1} \le 0\}$. Внутренний двугранный угол между $H_1$ и $H_2$ определяется формулой $\theta(H_1, H_2) := \arccos(-\langle e_1, e_2 \rangle_{3,1})$.
+\end{definition}
+
+\begin{lemma}[Координатные уравнения и косинусы углов в $\mathbb{R}^3_+$ и $\mathbb{K}^3$]
+\label{lem:hyperplane_coords}
+\lean{HyperbolicSchlafli.mem_vertical_iff, HyperbolicSchlafli.mem_hemisphere_iff, HyperbolicSchlafli.cos_dihedralAngle_hemisphere_vertical, HyperbolicSchlafli.cos_dihedralAngle_hemispheres, HyperbolicSchlafli.mem_planeSet_iff_klein}
+\uses{def:hyperplanes, def:klein_model}
+\leanok
+Вертикальная полуплоскость $ux + vy + c = 0$ ($u^2 + v^2 = 1$) задается вектором $(-c, u, v, -c)$, а полусфера $(x - a)^2 + (y - b)^2 + z^2 = R^2$ ($R > 0$) --- вектором $\left(\frac{R^2 - a^2 - b^2 - 1}{2R}, -\frac{a}{R}, -\frac{b}{R}, \frac{R^2 - a^2 - b^2 + 1}{2R}\right)$. Для двух противоположно ориентированных полусфер с центрами $(a_0, b_0)$, $(a_1, b_1)$ и радиусами $R_0, R_1 > 0$ выполняется $-\langle e_0, -e_1 \rangle_{3,1} = \frac{R_0^2 + R_1^2 - d^2}{2 R_0 R_1}$, где $d^2 = (a_1 - a_0)^2 + (b_1 - b_0)^2$; для полусферы и вертикальной плоскости --- $-\langle e_{\mathrm{sph}}, e_{\mathrm{vert}} \rangle_{3,1} = \frac{ua + vb + c}{R}$ (при пересечении плоскостей эти величины равны косинусу внутреннего двугранного угла). В модели Клейна плоскость $H$ задается аффинным уравнением $-e_0 + e_1 u_0 + e_2 u_1 + e_3 u_2 = 0$.
+\end{lemma}
+\begin{proof}
+\uses{def:hyperplanes, lem:hyperboloid_dist, lem:klein_diffeo}
+\leanok
+Все формулы проверяются прямой подстановкой координат $\Psi(p)$ и $\Phi(p)$ в $\langle e, \Psi(p) \rangle_{3,1}$ и $\langle e_1, e_2 \rangle_{3,1}$.
+\end{proof}
+
+% ============================================================
+\section{Группа изометрий $\operatorname{Isom}^+(\mathbb{H}^3)$}
+% ============================================================
+
+\begin{definition}[Группа $\operatorname{Isom}^+(\mathbb{H}^3)$ и элементарные генераторы]
+\label{def:isometries}
+\lean{HyperbolicSchlafli.IsomPos, HyperbolicSchlafli.IsomPos.id, HyperbolicSchlafli.IsomPos.comp, HyperbolicSchlafli.IsomPos.inv, HyperbolicSchlafli.IsomPos.actFun, HyperbolicSchlafli.IsomPos.actH3, HyperbolicSchlafli.IsomPos.actPlane, HyperbolicSchlafli.IsomPos.horizShift, HyperbolicSchlafli.IsomPos.homothety, HyperbolicSchlafli.IsomPos.rotZ, HyperbolicSchlafli.IsomPos.rotOrigin}
+\uses{def:hyperplanes}
+\leanok
+Сохраняющей ориентацию изометрией $g \in \operatorname{Isom}^+(\mathbb{H}^3)$ называется матрица $M \in \mathrm{Mat}_{4\times 4}(\mathbb{R})$ с условиями $M^T J M = J$, $\det M = 1$ и $M_{00} > 0$. Определены групповые операции, действие на $\mathcal{H}^3$, $\mathbb{R}^3_+$ и плоскостях, а также четыре семейства генераторов: горизонтальный сдвиг, гомотетия, поворот вокруг $Oz$ и вращения вокруг базовой точки $A_0(0, 0, 1)$, задаваемые блоком $\operatorname{diag}(1, R)$ для $R \in \mathrm{SO}(3)$.
+\end{definition}
+
+\begin{lemma}[Явное действие генераторов, стабилизатор $A_0$ и инвариантность]
+\label{lem:isom_invariance}
+\lean{HyperbolicSchlafli.IsomPos.minkowskiInner_mulVec, HyperbolicSchlafli.IsomPos.horizShift_actFun, HyperbolicSchlafli.IsomPos.homothety_actFun, HyperbolicSchlafli.IsomPos.rotZ_actFun, HyperbolicSchlafli.IsomPos.rotOrigin_fix_base, HyperbolicSchlafli.IsomPos.eq_rotOrigin_of_fix_base, HyperbolicSchlafli.IsomPos.actFun_contDiffOn, HyperbolicSchlafli.IsomPos.det_fderiv_actFun, HyperbolicSchlafli.IsomPos.hypDistK_map, HyperbolicSchlafli.IsomPos.dihedralAngle_map, HyperbolicSchlafli.IsomPos.hypVolume_image}
+\uses{def:isometries, lem:sabitov_exact, lem:hyperboloid_dist}
+\leanok
+Четыре семейства генераторов реализуют стандартные преобразования в координатах $\mathbb{R}^3_+$, а стабилизатор точки $A_0(0,0,1)$ совпадает с $\{\operatorname{rotOrigin}(R) \mid R \in \mathrm{SO}(3)\}$. Всякая изометрия $g \in \operatorname{Isom}^+(\mathbb{H}^3)$ действует $C^\infty$-гладко на $\mathbb{R}^3_+$, имеет якобиан $\det D(g.\mathrm{actFun})(p) = (g(p)_z / p_z)^3$ и сохраняет гиперболические расстояния $d_K$, внутренние двугранные углы и гиперболический объем $V_K$ любого измеримого множества $S \subseteq \mathbb{R}^3_+$.
+\end{lemma}
+\begin{proof}
+\uses{def:isometries, lem:hyperboloid_dist, lem:hyperplane_coords}
+\leanok
+Инвариантность расстояний и двугранных углов немедленно вытекает из равенства $\langle Mu, Mv \rangle_{3,1} = \langle u, v \rangle_{3,1}$. Для вычисления якобиана в точке $p \in \mathbb{R}^3_+$ используется разложение $g = t_{g(p)} \circ \operatorname{rotOrigin}(R) \circ t_p^{-1}$, где $t_p$ --- композиция гомотетии и горизонтального сдвига, переводящая $A_0 \mapsto p$, откуда по цепному правилу $\det D(g.\mathrm{actFun})(p) = (g(p)_z / p_z)^3$ и по формуле замены переменных $V_K(g(S)) = V_K(S)$.
+\end{proof}
+
+\chapter{Дифференциальная формула Шлефли для гиперболического тетраэдра}
+
+% ============================================================
+\section{Пространство тетраэдров и стандартная позиция}
+% ============================================================
+
+\begin{definition}[Пространство тетраэдров $\mathcal{U}$ и геометрические инварианты]
+\label{def:tetra_space}
+\lean{HyperbolicSchlafli.coplanarityMat, HyperbolicSchlafli.coplanarityDet, HyperbolicSchlafli.tetraSpace, HyperbolicSchlafli.hyperboloidVertMat, HyperbolicSchlafli.oppFaceNormal, HyperbolicSchlafli.edgeLength, HyperbolicSchlafli.edgeDihedralAngle, HyperbolicSchlafli.tetraSet, HyperbolicSchlafli.tetraVolume, HyperbolicSchlafli.IsomPos.actTetra}
+\uses{def:isometries}
+\leanok
+Определим пространство невырожденных компактных тетраэдров $\mathcal{U} \subset (\mathbb{R}^3_+)^4$ условием отличия от нуля определителя компланарности $\det(x_k^2 + y_k^2 + z_k^2,\; x_k,\; y_k,\; 1)_{k=0}^3 \neq 0$. Внешние единичные нормали $e_k \in \mathbb{E}^{3,1}$ к граням, противоположным вершинам $A_k$, строятся по обратной матрице вершин в $\mathcal{H}^3$; через них определяются множество $T \subset \mathbb{R}^3_+$, длины ребер $l_{ij}(T)$, внутренние двугранные углы $\theta_{ij}(T)$ и объем $V_K(T)$.
+\end{definition}
+
+\begin{lemma}[Открытость $\mathcal{U}$ и $\operatorname{Isom}^+(\mathbb{H}^3)$-инвариантность]
+\label{lem:open_space}
+\lean{HyperbolicSchlafli.isOpen_tetraSpace, HyperbolicSchlafli.hyperboloidVertMat_det_ne_zero, HyperbolicSchlafli.mem_tetraSpace_iff_not_coplanar, HyperbolicSchlafli.oppFaceNormal_norm_eq, HyperbolicSchlafli.oppFaceNormal_inner_vertex, HyperbolicSchlafli.oppFaceNormal_inner_self_neg, HyperbolicSchlafli.IsomPos.actTetra_mem, HyperbolicSchlafli.IsomPos.oppFaceNormal_actTetra, HyperbolicSchlafli.IsomPos.edgeLength_actTetra, HyperbolicSchlafli.IsomPos.edgeDihedralAngle_actTetra, HyperbolicSchlafli.IsomPos.tetraVolume_actTetra}
+\uses{def:tetra_space, lem:isom_invariance}
+\leanok
+Множество $\mathcal{U}$ открыто в $(\mathbb{R}^3)^4$ и совпадает с множеством четверок точек в $\mathbb{R}^3_+$, не лежащих в одной гиперболической плоскости. Функции $l_{ij}$, $\theta_{ij}$ и $V_K$ инвариантны относительно действия группы $\operatorname{Isom}^+(\mathbb{H}^3)$.
+\end{lemma}
+\begin{proof}
+\uses{def:tetra_space, lem:isom_invariance}
+Открытость следует из непрерывности многочлена $\det$. Инвариантность длин, двугранных углов и объема вытекает из эквивариантности нормалей $e_k(g \cdot T) = M e_k(T)$ и Леммы~\ref{lem:isom_invariance}.
+\end{proof}
+
+\begin{definition}[Стандартная позиция тетраэдра]
+\label{def:std_pos}
+\lean{HyperbolicSchlafli.StdParams, HyperbolicSchlafli.StdParams.toTetra, HyperbolicSchlafli.StdParams.withQ, HyperbolicSchlafli.IsStandardPosition}
+\uses{def:tetra_space}
+\leanok
+Тетраэдр $T$ находится в стандартной позиции, если его вершины имеют координаты $A_0(0,0,1)$, $A_1(0,0,q)$, $A_2(x_2,0,z_2)$, $A_3(x_3,y_3,z_3)$ с $0 < q < 1$ и $x_2, z_2, y_3, z_3 > 0$.
+\end{definition}
+
+\begin{proposition}[Приведение к стандартной позиции]
+\label{prop:to_std_pos}
+\lean{HyperbolicSchlafli.StdParams.toTetra_mem_tetraSpace, HyperbolicSchlafli.exists_isom_to_standardPosition}
+\uses{def:std_pos, lem:open_space}
+\leanok
+Всякий тетраэдр в стандартной позиции принадлежит $\mathcal{U}$. Для любого $T \in \mathcal{U}$ и любой пары различных вершин $(A_j, A_k)$ существуют изометрия $g \in \operatorname{Isom}^+(\mathbb{H}^3)$, перестановка $\sigma \in S_4$ с $\sigma(0) = j$, $\sigma(1) = k$ и параметры стандартной позиции $P$, переводящие $T \circ \sigma$ в $P.\mathrm{toTetra}$.
+\end{proposition}
+\begin{proof}
+\uses{def:std_pos, lem:isom_invariance}
+Строится композиция горизонтального сдвига, гомотетии, вращения вокруг $(0, 0, 1)$ из $\mathrm{SO}(3)$ и поворота вокруг оси $Oz$ (при необходимости с перестановкой $A_2 \leftrightarrow A_3$).
+\end{proof}
+
+% ============================================================
+\section{Полусферы граней, сингулярные кубы $\tau, \sigma$ и объем}
+% ============================================================
+
+\begin{definition}[Параметры полусфер $S_0, S_1$ и проекция $\Omega$]
+\label{def:hemisphere_params}
+\lean{HyperbolicSchlafli.StdParams.a0, HyperbolicSchlafli.StdParams.b0, HyperbolicSchlafli.StdParams.R0Sq, HyperbolicSchlafli.StdParams.R0, HyperbolicSchlafli.StdParams.a1, HyperbolicSchlafli.StdParams.b1, HyperbolicSchlafli.StdParams.R1Sq, HyperbolicSchlafli.StdParams.R1, HyperbolicSchlafli.StdParams.deltaA, HyperbolicSchlafli.StdParams.deltaB, HyperbolicSchlafli.StdParams.D0, HyperbolicSchlafli.StdParams.D1, HyperbolicSchlafli.StdParams.z0, HyperbolicSchlafli.StdParams.z1, HyperbolicSchlafli.StdParams.omegaTriangle}
+\uses{def:std_pos}
+\leanok
+Для тетраэдра в стандартной позиции определяются центры $(a_i, b_i)$, радиусы $R_i > 0$, функции высоты $z_i(x,y) = \sqrt{D_i(x,y)}$ полусфер $S_0, S_1$ ($i = 0, 1$) и замкнутый треугольник проекции $\Omega = O A'_2 A'_3$.
+\end{definition}
+
+\begin{lemma}[Оценки высоты и явные нормали граней в стандартной позиции]
+\label{lem:height_bounds}
+\lean{HyperbolicSchlafli.StdParams.deltaA_eq, HyperbolicSchlafli.StdParams.deltaA_pos, HyperbolicSchlafli.StdParams.deltaB_eq, HyperbolicSchlafli.StdParams.D0_ge_min, HyperbolicSchlafli.StdParams.D1_ge_min, HyperbolicSchlafli.StdParams.D0_sub_D1_eq, HyperbolicSchlafli.StdParams.z1_le_z0_on_omega, HyperbolicSchlafli.StdParams.z1_lt_z0_of_lt_one, HyperbolicSchlafli.StdParams.oppFaceNormal_std_0, HyperbolicSchlafli.StdParams.oppFaceNormal_std_1, HyperbolicSchlafli.StdParams.oppFaceNormal_std_2, HyperbolicSchlafli.StdParams.oppFaceNormal_std_3, HyperbolicSchlafli.StdParams.mem_tetraSet_std_iff}
+\uses{def:hemisphere_params, lem:hyperplane_coords}
+\leanok
+На $\Omega$ выполняются строгие оценки $D_i \ge \min(p_i^2, z_2^2, z_3^2) > 0$ и $z_1 \le z_0$ (со строгим неравенством вне отрезка $A'_2 A'_3$). Внешние нормали четырех граней совпадают с нормалями $S_1^-$, $S_0$, $y_3 x - x_3 y = 0$ и $y = 0$, а сам тетраэдр задается неравенствами $(x, y) \in \Omega$, $z_1(x, y) \le z \le z_0(x, y)$.
+\end{lemma}
+\begin{proof}
+\uses{def:hemisphere_params, lem:hyperplane_coords}
+Вогнутость $D_i$ на выпуклом треугольнике $\Omega$ дает минимум в вершинах; аффинность $D_0 - D_1 = (1 - q^2) - 2\Delta a\,x - 2\Delta b\,y$ обеспечивает знак $z_0 - z_1$.
+\end{proof}
+
+\begin{definition}[Сингулярные кубы $\tau$ и $\sigma$]
+\label{def:cube_param}
+\lean{HyperbolicSchlafli.StdParams.posHeightDomain, HyperbolicSchlafli.StdParams.tauFun, HyperbolicSchlafli.StdParams.sigmaFun, HyperbolicSchlafli.StdParams.tauCube, HyperbolicSchlafli.StdParams.sigmaCube}
+\uses{def:hemisphere_params, lem:height_bounds}
+\leanok
+Треугольник $\Omega$ параметризуется гладким сингулярным $2$-кубом $\tau(u, v) = (u((1-v)x_2 + v x_3),\, u v y_3)$, а тетраэдр $T$ в стандартной позиции --- гладким сингулярным $3$-кубом $\sigma(u, v, w) = (\tau(u, v),\, (1-w)z_1(\tau(u,v)) + w z_0(\tau(u,v)))$ в $\mathbb{R}^3_+$.
+\end{definition}
+
+\begin{proposition}[Интегральная формула объема и поверхностная формула Сабитова]
+\label{prop:vol_tetrahedron}
+\lean{HyperbolicSchlafli.StdParams.det_fderiv_tauFun, HyperbolicSchlafli.StdParams.det_fderiv_sigmaFun, HyperbolicSchlafli.StdParams.tauFun_bijOn, HyperbolicSchlafli.StdParams.sigmaFun_bijOn, HyperbolicSchlafli.StdParams.tetraVolume_std_eq, HyperbolicSchlafli.exists_cube_sabitov_any_tetrahedron}
+\uses{def:cube_param, lem:sabitov_exact, prop:to_std_pos}
+\leanok
+Отображения $\tau$ и $\sigma$ являются сохраняющими ориентацию диффеоморфизмами $(0, 1)^2 \xrightarrow{\sim} \Omega^\circ$ и $(0, 1)^3 \xrightarrow{\sim} T^\circ$. По теореме о замене переменных и теореме Стокса для сингулярных кубов объем тетраэдра в стандартной позиции равен
+\[
+V_K(T) = -\frac{1}{2(\sqrt{-K})^3}\left(\int_\Omega \frac{dx\,dy}{D_0(x,y)} - \int_\Omega \frac{dx\,dy}{D_1(x,y)}\right),
+\]
+а для произвольного тетраэдра $T \in \mathcal{U}$ существует параметризация $3$-кубом $\tilde{\sigma}$ в $\mathbb{R}^3_+$ с $V_K(T) = -\frac{1}{2(\sqrt{-K})^3}\int_{\tilde{\sigma}} d\omega$.
+\end{proposition}
+\begin{proof}
+\uses{def:cube_param, lem:sabitov_exact, lem:height_bounds}
+Применяются \texttt{SingularStokes.integral\_domain\_eq\_integrateCube} и \texttt{SingularStokes.stokes\_cube\_sum} к форме Сабитова $\omega$; на четырех боковых/вырожденных гранях $\sigma$ обратный образ $\omega$ равен нулю, а на гранях $w = 1$ и $w = 0$ дает интегралы по $\Omega$.
+\end{proof}
+
+% ============================================================
+\section{Частная производная $\partial V / \partial q$ и вклад вертикальных граней}
+% ============================================================
+
+\begin{lemma}[Дифференцирование по $q$ и сведение $I_1, I_2$ к контурным интегралам]
+\label{lem:green_I1_I2}
+\lean{HyperbolicSchlafli.StdParams.toTetraAtQ, HyperbolicSchlafli.StdParams.aConst, HyperbolicSchlafli.StdParams.bConst, HyperbolicSchlafli.StdParams.alphaConst, HyperbolicSchlafli.StdParams.betaConst, HyperbolicSchlafli.StdParams.R1SqDeriv, HyperbolicSchlafli.StdParams.exists_uniform_D1_pos, HyperbolicSchlafli.StdParams.I1Double, HyperbolicSchlafli.StdParams.I2Double, HyperbolicSchlafli.StdParams.hasDerivAt_tetraVolume_q, HyperbolicSchlafli.StdParams.I1Double_eq_edges, HyperbolicSchlafli.StdParams.I2Double_eq_edges}
+\uses{prop:vol_tetrahedron}
+\leanok
+Знаменатель $D_1(x, y, q)$ равномерно отделен от нуля на $\Omega \times [q_0 - \delta, q_0 + \delta]$, откуда по правилу Лейбница $\frac{\partial V_K}{\partial q} = I_1 + I_2$. По теореме Стокса на $2$-кубе $\tau$ двойные интегралы $I_1$ и $I_2$ сводятся к суммам контурных интегралов по трем сторонам границы $\partial\Omega^+ = OA'_2 \cup A'_2 A'_3 \cup A'_3 O$.
+\end{lemma}
+\begin{proof}
+\uses{prop:vol_tetrahedron, lem:height_bounds}
+Используется равномерная нижняя оценка $D_1 \ge \varepsilon > 0$ для применения \texttt{hasDerivAt\_integral\_of\_dominated\_loc\_of\_deriv\_le} и теорема Стокса для $1$-форм $\eta_1, \eta_2$ на $\tau$.
+\end{proof}
+
+\begin{lemma}[Вклады ребер $A_1 A_2$ и $A_1 A_3$]
+\label{lem:edge_vertical}
+\lean{HyperbolicSchlafli.StdParams.rho1, HyperbolicSchlafli.StdParams.rho1Tilde, HyperbolicSchlafli.StdParams.edgeLength_12_eq, HyperbolicSchlafli.StdParams.edgeLength_13_eq, HyperbolicSchlafli.StdParams.edgeDihedralAngle_12_eq, HyperbolicSchlafli.StdParams.edgeDihedralAngle_13_eq, HyperbolicSchlafli.StdParams.hasDerivAt_theta12_q, HyperbolicSchlafli.StdParams.hasDerivAt_theta13_q, HyperbolicSchlafli.StdParams.edge_A1A2_contrib, HyperbolicSchlafli.StdParams.edge_A1A3_contrib}
+\uses{lem:green_I1_I2, lem:height_bounds}
+\leanok
+Вдоль отрезков $OA'_2$ и $A'_3 O$ выполняются тождества
+\[
+K\big(I_1^{(1)} + I_2^{(1)}\big) = \frac{1}{2}\, l_{12}\, \frac{\partial \theta_{12}}{\partial q}, \qquad
+K\big(I_1^{(3)} + I_2^{(3)}\big) = \frac{1}{2}\, l_{13}\, \frac{\partial \theta_{13}}{\partial q}.
+\]
+\end{lemma}
+\begin{proof}
+\uses{lem:green_I1_I2, lem:hyperboloid_dist, lem:hyperplane_coords}
+Для ребра $A_1 A_2$ вычисляется интеграл $L_1$, связывающий $l_{12}$ и производную $\theta_{12} = \arccos(b_1 / R_1)$. Для ребра $A_1 A_3$ используется инвариантность кососимметрических $1$-форм при повороте на угол $\varphi$ вокруг $Oz$.
+\end{proof}
+
+\chapter{Формула Шлефли для выпуклого многогранника}
+% Будет заполнено на следующем шаге
+
+\chapter{Матрица Грама, тождество Якоби и формула Сфорца}
+% Будет заполнено на следующем шаге
